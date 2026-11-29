@@ -8,6 +8,7 @@
  *   3. Selection State Computed-Style Diffs (> maxSelectionGrammars + fontWeight/border reflow)
  *   4. Same-Role Control Parity (buttons / inputs / tabs height & radius consistency)
  *   5. Same-Row Side-by-Side Panel Baseline Drift & Hanging Chart Plot Dead-Void Detection
+ *   6. Horizontal Sibling Overlap (e.g. sticky/z-index selected tab riding over peer) & Double-Border Focus/Selection
  *
  * Usage:
  *   Pass `auditStyleGrammar` into Playwright `page.evaluate(auditStyleGrammar, budgets)`
@@ -29,6 +30,7 @@ function auditStyleGrammar(options) {
     maxRowBottomDriftPx: typeof opts.maxRowBottomDriftPx === "number" ? opts.maxRowBottomDriftPx : 16,
     maxChartBottomVoidPx: typeof opts.maxChartBottomVoidPx === "number" ? opts.maxChartBottomVoidPx : 40,
     maxChartBottomVoidRatio: typeof opts.maxChartBottomVoidRatio === "number" ? opts.maxChartBottomVoidRatio : 0.22,
+    maxSiblingOverlapPx: typeof opts.maxSiblingOverlapPx === "number" ? opts.maxSiblingOverlapPx : 2,
     maxSamples: typeof opts.maxSamples === "number" ? opts.maxSamples : 5,
   };
 
@@ -110,6 +112,8 @@ function auditStyleGrammar(options) {
   const fontSizeSet = new Set();
   const zeroGlows = [];
   const containerChildrenByParent = new Map();
+  const flowChildrenByParent = new Map();
+  const doubleBorderFocus = [];
 
   const controlBuckets = {
     button: { heights: new Set(), radii: new Set(), samples: [] },
@@ -131,6 +135,55 @@ function auditStyleGrammar(options) {
 
     const b = visibleBorder(cs);
     if (b !== "none") borderSet.add(b);
+
+    // Double-border check: element already has visible border AND an outer/offset visible outline
+    if (b !== "none") {
+      const outlineW = parseFloat(cs.outlineWidth) || 0;
+      const outlineSt = cs.outlineStyle || "none";
+      const outlineCol = cs.outlineColor || "transparent";
+      if (outlineW > 0 && outlineSt !== "none" && !isTransparent(outlineCol)) {
+        const maxBorderW = Math.max(
+          parseFloat(cs.borderTopWidth) || 0,
+          parseFloat(cs.borderRightWidth) || 0,
+          parseFloat(cs.borderBottomWidth) || 0,
+          parseFloat(cs.borderLeftWidth) || 0
+        );
+        const outlineOffset = parseFloat(cs.outlineOffset) || 0;
+        const isExactFlushReplace = outlineOffset <= -maxBorderW && Math.abs(outlineW - maxBorderW) < 0.5;
+        if (!isExactFlushReplace) {
+          doubleBorderFocus.push({
+            node: describeNode(el),
+            border: b,
+            outline: Math.round(outlineW * 10) / 10 + "px " + outlineSt + " " + outlineCol,
+            outlineOffset,
+          });
+        }
+      }
+    }
+
+    // Track direct flow/sticky children per parent for horizontal sibling overlap detection
+    const pos = cs.position || "static";
+    if (
+      el.parentElement &&
+      pos !== "absolute" &&
+      pos !== "fixed" &&
+      rect.width >= 24 &&
+      rect.height >= 16 &&
+      !(el.getAttribute && el.getAttribute("data-allow-overlap") === "true")
+    ) {
+      if (!flowChildrenByParent.has(el.parentElement)) {
+        flowChildrenByParent.set(el.parentElement, []);
+      }
+      flowChildrenByParent.get(el.parentElement).push({
+        el,
+        desc: describeNode(el),
+        rect,
+        selected: isSelectedNode(el),
+        position: pos,
+        radius: r,
+        marginLeft: parseFloat(cs.marginLeft) || 0,
+      });
+    }
 
     const sh = cs.boxShadow && cs.boxShadow !== "none" ? cs.boxShadow : "none";
     if (sh !== "none") {
@@ -376,6 +429,41 @@ function auditStyleGrammar(options) {
     }
   }
 
+  // Horizontal sibling overlap detection (catches sticky/z-index selected tab riding over neighbors)
+  const siblingOverlap = [];
+  for (const [parent, peers] of flowChildrenByParent.entries()) {
+    if (peers.length < 2) continue;
+    for (let i = 0; i < peers.length; i += 1) {
+      const a = peers[i];
+      for (let j = i + 1; j < peers.length; j += 1) {
+        const b = peers[j];
+        // Skip intentional negative-margin small avatar/chip stacks unless a selected item overlaps
+        const isAvatarStack =
+          !a.selected &&
+          !b.selected &&
+          (a.marginLeft < -2 || b.marginLeft < -2) &&
+          (a.radius >= 900 || b.radius >= 900 || (Math.max(a.rect.width, a.rect.height) <= 44 && Math.max(b.rect.width, b.rect.height) <= 44));
+        if (isAvatarStack) continue;
+
+        const overlapY = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+        const minH = Math.min(a.rect.height, b.rect.height);
+        if (overlapY <= minH * 0.4) continue;
+
+        const overlapX = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+        if (overlapX > budgets.maxSiblingOverlapPx) {
+          siblingOverlap.push({
+            parent: describeNode(parent),
+            a: a.desc,
+            b: b.desc,
+            overlapPx: Math.round(overlapX),
+            involvesSelected: a.selected || b.selected,
+            involvesSticky: a.position === "sticky" || b.position === "sticky",
+          });
+        }
+      }
+    }
+  }
+
   const violations = [];
   if (surfaceMap.size > budgets.maxSurfaceLevels) {
     violations.push(`surface-clusters: ${surfaceMap.size} > max ${budgets.maxSurfaceLevels}`);
@@ -391,6 +479,17 @@ function auditStyleGrammar(options) {
   if (chartPlotHanging.length > 0) {
     violations.push(
       `chart-plot-hanging: ${chartPlotHanging.length} side-by-side chart panel(s) leave >${budgets.maxChartBottomVoidPx}px dead bottom void`
+    );
+  }
+  if (siblingOverlap.length > 0) {
+    const selCount = siblingOverlap.filter((o) => o.involvesSelected).length;
+    violations.push(
+      `sibling-overlap: ${siblingOverlap.length} horizontal sibling pair(s) overlap >${budgets.maxSiblingOverlapPx}px (${selCount} involve selected item)`
+    );
+  }
+  if (doubleBorderFocus.length > 0) {
+    violations.push(
+      `runtime-double-border-focus: ${doubleBorderFocus.length} bordered element(s) also render an outer outline`
     );
   }
   if (radiusSet.size > budgets.maxDistinctRadius) {
@@ -435,6 +534,8 @@ function auditStyleGrammar(options) {
       siblingDriftCount: siblingContainmentDrift.length,
       siblingRowBaselineDriftCount: siblingRowBaselineDrift.length,
       chartPlotHangingCount: chartPlotHanging.length,
+      siblingOverlapCount: siblingOverlap.length,
+      doubleBorderFocusCount: doubleBorderFocus.length,
       distinctRadii: Array.from(radiusSet).sort((a, b) => a - b),
       distinctBorders: borderSet.size,
       distinctShadows: shadowSet.size,
@@ -450,6 +551,8 @@ function auditStyleGrammar(options) {
     siblingContainmentDrift,
     siblingRowBaselineDrift,
     chartPlotHanging,
+    siblingOverlap: siblingOverlap.slice(0, budgets.maxSamples),
+    doubleBorderFocus: doubleBorderFocus.slice(0, budgets.maxSamples),
     selectionDiffs: Array.from(selectionMap.entries()).map(([recipe, items]) => ({
       recipe,
       count: items.length,

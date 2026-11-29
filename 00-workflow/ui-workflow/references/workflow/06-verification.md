@@ -27,6 +27,7 @@
 - **交互态**：hover / focus-visible / active / disabled / selected（确认零几何回流、高危删除焦点在取消、含未保存弹窗点遮罩不丢数据）；
 - **内容压力**：超长文本与长无空格串（URL/Hash/ID）、零值与超大集合、大字体/200% 缩放、窄窗与极端宽高比、RTL/长译文膨胀、图片裂图兜底。
 - **三态极值几何不变性核验（Zero / Typical / High-Cardinality Invariance，数据视图必检）**：凡含图表、矩阵、排行或并排数据面板的视图，验收严禁只测零数据与 2–3 条工整假数据；必须依次灌入 **零数据（Zero）**、**常规数据（Typical，2–5 项）**、**高基数数据（High-Cardinality，如 8–12+ 节点/类目）** 三种数据态实测，确认外层槽位高度、同排相邻面板底边对齐、图表绘区与坐标轴落地位置及一屏视口预算在三态下**零变形、零悬空留死空、不撑破视口**。
+- **存量遗留覆盖审计与高密度同级条压测（Legacy Override Audit & Dense Strip Stress，必须）**：改造已有组件或全站换肤时，必须先盘点并清理既有全局 `:focus-visible`、`sticky`、`z-index` 等历史覆盖层（杜绝新旧规则叠加出双层聚焦框或选中项压盖）；标签栏、导航条、横向工具条必须压测高数量（8–10+ 项）在窄窗溢出态下的真实渲染，实测确认选中项严守平级槽位零重叠、聚焦输入框保持单层边框。
 
 复杂动态交互按风险建最小 State Proof；常规小改不跑无意义的全设备遍历。
 
@@ -47,7 +48,8 @@
    - 真实渲染去重的圆角、边框、阴影与字号档数；
    - **同语义控件一致率**（`controlParity`，如按钮/输入框跨区高度或圆角不一致；多页面项目需汇总各页输出并与 Manifest 的 `control_height` / `radius` 跨页对账，防止“单页内一致、跨页分裂”）；
    - **选中态兄弟差分指纹**（`selectionDiffs`，抓超 2 种选中态与 `fontWeight`/边框宽度 Reflow）；
-   - **同排面板底边对齐与图表绘区悬空检测**（`siblingRowBaselineDrift` 与 `chartPlotHanging`，抓同排并排图表/面板一侧被撑高导致的底边高度落差，以及外框被拉高但内部 `<svg>`/`<canvas>` 绘区写死小高度贴顶悬空、下方留大片死空）。
+   - **同排面板底边对齐与图表绘区悬空检测**（`siblingRowBaselineDrift` 与 `chartPlotHanging`，抓同排并排图表/面板一侧被撑高导致的底边高度落差，以及外框被拉高但内部 `<svg>`/`<canvas>` 绘区写死小高度贴顶悬空、下方留大片死空）；
+   - **同级水平兄弟矩形重叠与双层聚焦框检测**（`siblingOverlap` 与 `doubleBorderFocus`，专抓溢出标签栏/导航条中选中项借 `sticky`/`z-index` 压盖邻居矩形，以及自带边框控件在 `:focus-visible`/选中态下又叠外 `outline` 形成内外两层框）。
 4. **阴影裁切物理审计（含投影/浮层/无边框窗必跑）**：
    运行 `scripts/shadow-clip-audit.js`，确认零可见投影被祖先裁切属性硬切；同时核对 `IMPLEMENTATION-STRUCTURE.md` 无重复真相源。
 
@@ -68,7 +70,7 @@
    - 去掉后关系仍清楚的框、线、阴影、虚荣 KPI 卡与装饰小字先删。
 2. **Pass 2 — 扫变更 Diff（行级指纹）**：
    - 页面层是否零手写视觉五件套？选中态 ≤ 2 种且按语义 1:1 绑定？非零非 pill 圆角 ≤ 4 档？
-   - 无圆角单侧彩条、无零偏移发光、无 hover/selected 改字重致回流、无 `transition: all`？高频动作与主题切换 0ms？
+   - 无圆角单侧彩条、无零偏移发光、无 hover/selected 改字重致回流、无选中项 `sticky`/`z-index` 压盖邻居、无自带边框控件叠外 `outline` 双层框、无 `transition: all`？高频动作与主题切换 0ms？
    - Browser Surfaces（选区、光标、焦点环、滚动条、`textarea` 禁默认拖拽角）全纳管？无假壳子、无弹窗叠弹窗、无哑巴禁用提交按钮、无万能「确定/取消」？
    - 数值列右对齐配 `tabular-nums`，Flex 截断配 `min-w-0`，滚动容器配 `overscroll-behavior: contain`？
 3. **Pass 3 — 跨屏风格一致性与多屏并排门禁（新增页 / 多页 / 重设计必跑）**：

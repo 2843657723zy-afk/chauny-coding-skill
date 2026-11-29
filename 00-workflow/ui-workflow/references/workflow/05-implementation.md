@@ -51,5 +51,5 @@
 ## 6. 数据面覆盖、旧路径清理与实现后去重审计
 
 - 数据页按 `Relevant` 覆盖：loading（延迟防闪）、四类 empty、partial/stale、error（含保输入与重试）、permission、offline 与大数据/长文本压力。
-- **清旧路径不留 fallback**：新原语或新路由上线后，旧样式、旧推断与旧入口必须彻底删除或迁移，不能留作“保险 fallback”污染风格。
+- **清旧路径与遗留覆盖审计（Legacy Override Audit）**：改造存量组件或全站换肤动工前，必须先全局盘点并清理既有全局 `:focus-visible`、`sticky`、`z-index`、`.active` 等历史样式覆盖层；新原语或新路由上线后，旧样式、旧推断与旧入口必须彻底删除或迁移，防止新旧规则叠加画出双层边框或选中项压盖邻居。
 - **实现后去重与分层审计**：按真实仓库重画 `IMPLEMENTATION-STRUCTURE.md`，运行 `drift-audit.py --manifest <Spec.md> --primitive-paths <原语目录>` 检查页面层无违规裸样式，并回答硬问题：**「现在再加一个同类页面，需要复制什么？」** 若答案包含复制上一页骨架、导航、图标代码或任何视觉五件套样式，Structure Gate 不通过。

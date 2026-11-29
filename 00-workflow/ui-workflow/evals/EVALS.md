@@ -327,7 +327,7 @@ Fail:
 
 ---
 
-## 风格统一封闭锁、原语前置封闭与双引擎审计用例（E30–E36）
+## 风格统一封闭锁、原语前置封闭与双引擎审计用例（E30–E37）
 
 ### E30 — 词表合规但组合拼装（Combinatorial Style Drift）
 **Input:** 审查一个多栏工作台：所有 spacing 和 radius 都在 scale 内且全部引用 `var(--token)`；但左栏是发丝线嵌入式分栏、中间上半区是带 1px 边框的白底卡片、下半区是无框浅灰底加外阴影的独立块；同屏侧栏导航、顶部 Tab、筛选按钮、列表行分别用了底色块、底部蓝线、描边胶囊与左侧竖条 4 种选中态。
@@ -405,3 +405,15 @@ Expected:
 Fail:
 - 允许 `height = nodeCount * minSlot` 撑高整排或撑破一屏，或允许相邻趋势图写死小高度贴顶悬空。
 - 验收只看零数据与 2–3 条工整假数据就宣称通过。
+
+### E37 — 选中绝不凌驾结构、禁双层聚焦框与存量遗留覆盖审计
+**Input:** 改造一个已有桌面/Web 工作台的多标签栏与搜索/表单输入框：旧代码给当前选中标签保留了 `position: sticky; z-index: 2`（在窄窗开到 5–8 个标签触发横向溢出时，选中标签浮起来骑在旁边未选中标签的文字上）；全局旧样式表里还残留 `input:focus-visible { outline: 2px solid rgba(59,130,246,0.5); outline-offset: 1px; }`，叠加在新版自带 `1px` 细边框的输入框外侧，聚焦时同时出现内外两层框。
+
+Expected:
+- **拦截选中压盖结构（Selection Never Overrides Peer Geometry）**：删除选中标签的 `sticky` / `z-index` 抬升写法，要求选中态严格保持槽内视觉变化（底色/文字色/单层边框），在平级轨道中严守边界不压盖邻居；对标签栏/导航条做窄窗高密度（8–10+ 项）溢出压测。
+- **拦截双层聚焦框（No Double-Border Focus/Selection）**：先做存量遗留覆盖审计（Legacy Override Audit），清掉既有全局 `:focus-visible` 叠加 `outline`；自带边框的输入框聚焦时改为替换/提亮原单层边框或使用零间隙贴合内阴影，严禁内外双层框。
+- **挂载运行态机械验收**：运行 `scripts/style-grammar-audit.js` 核验 `siblingOverlap`（同级水平兄弟矩形重叠）与 `doubleBorderFocus`（自带边框叠加外 `outline`）均为 0。
+
+Fail:
+- 保留选中标签的 `sticky`/`z-index` 压盖邻居，或放任既有全局 `:focus-visible` 在带边框输入框外画出第二层框。
+- 仅测 2–3 个标签未压测窄窗高数量溢出，或未清理既有全局样式覆盖层。

@@ -80,11 +80,11 @@ description: 自包含的 UI/UX 设计、视觉语言提取、跨屏风格一致
 |---|---|---|
 | `scripts/spec-lint.py` | 校验 Spec 结构、Manifest 合法性、Kernel 数量与硬约束比例、封闭语法锁、组件 `reuse_policy` 与字体矛盾（运行，不阅读）。命令：`python3 -I <skill>/scripts/spec-lint.py <UI-DESIGN-SPEC.md>` | Full Spec 冻结前必跑 |
 | `scripts/drift-audit.py` | 静态审计源码：scale 外 spacing/radius、圆角/边框/阴影/字号熵预算、裸色逃逸、页面层禁写视觉五件套、选中态指纹与 `transition: all`（运行，不阅读）。命令：`python3 -I <skill>/scripts/drift-audit.py <源码目录> --manifest <Spec.md> --primitive-paths <原语目录>` | Inheritance Gate 与代码交付前必跑 |
-| `scripts/style-grammar-audit.js` | 运行态 DOM 视觉语法聚类审计：同屏容器外壳聚数、同级兄弟容器分裂、同语义控件高度/圆角一致率、选中态兄弟差分与 Reflow、同排并排面板底边对齐与图表绘区悬空检测（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 多组件/多页面渲染验收必跑 |
+| `scripts/style-grammar-audit.js` | 运行态 DOM 视觉语法聚类审计：同屏容器外壳聚数、同级兄弟容器分裂、同语义控件高度/圆角一致率、选中态兄弟差分与 Reflow、同排并排面板底边对齐与图表绘区悬空、同级水平兄弟重叠与双层聚焦框检测（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 多组件/多页面渲染验收必跑 |
 | `scripts/shadow-clip-audit.js` | 运行态 DOM 阴影裁切物理审计（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 含外投影、悬浮弹层、滚动容器卡片或无边框窗口时必跑 |
-| `evals/EVALS.md` | 本 skill 的全阶段行为测试用例（E1–E36） | 仅修改本 skill 后用于回归实测；执行常规任务时不读 |
+| `evals/EVALS.md` | 本 skill 的全阶段行为测试用例（E1–E37） | 仅修改本 skill 后用于回归实测；执行常规任务时不读 |
 
 ## 完成门槛与核心禁止速查
 
 - **12 项 Gate 缺一不可**：Routing → Inheritance → Evidence → Alignment（含全局换肤单屏门禁）→ UI Definition → Style Unity & Visual → Spec（过 `spec-lint.py`）→ Primitives-First & Structure → Implementation → Dual-Engine Drift（静态 + 运行态）→ Rendered & Multi-Screen Parity → Human Review。
-- **高频致命禁令（命中任一即失败）**：`Content-Dump-First`（先把所有信息一股脑堆上屏再事后调样式，未先定骨架与槽位预算）、`Combinatorial Style Drift`（词表合规但边框/嵌入式/卡片/选中态拼装分裂）、`Ad-Hoc Page Styling`（页面层绕过原语手写视觉五件套）、`Structural-Squeeze Notice`、`Glass-on-Glass`、`Fake Chrome`、`Modal-on-Modal`、`Mode Error`、`State Reflow`、`Phantom Inheritance`、`Code-First Design`、`Copy-Paste Expansion`、`Source-Only Confidence`、`Test-Pass-As-UI-Pass`、`AI-Judge-As-Taste`、`User-as-Linter`、`Checklist Theater`。
+- **高频致命禁令（命中任一即失败）**：`Content-Dump-First`（先把所有信息一股脑堆上屏再事后调样式，未先定骨架与槽位预算）、`Combinatorial Style Drift`（词表合规但边框/嵌入式/卡片/选中态拼装分裂）、`Ad-Hoc Page Styling`（页面层绕过原语手写视觉五件套）、`Structural-Squeeze Notice`、`Selection Peer Overlap`（选中项借 `sticky`/`z-index` 压盖同级邻居）、`Double-Border Focus`（自带边框控件聚焦再叠外 `outline`）、`Glass-on-Glass`、`Fake Chrome`、`Modal-on-Modal`、`Mode Error`、`State Reflow`、`Phantom Inheritance`、`Code-First Design`、`Copy-Paste Expansion`、`Source-Only Confidence`、`Test-Pass-As-UI-Pass`、`AI-Judge-As-Taste`、`User-as-Linter`、`Checklist Theater`。

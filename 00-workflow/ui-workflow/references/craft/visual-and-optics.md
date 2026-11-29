@@ -40,7 +40,8 @@ Token 只是词典，风格统一是同一套造句语法与物理世界假设�
    - **同语义同壳锁**：同语义控件共用一套外壳构造与角色圆角（禁止 Button 8px、Input 6px、Select 10px）；
    - **统一交互物理（State Layer）**：全站 Hover / Pressed / Disabled 共用同一公式（例如统一叠微透明蒙层或统一底色升一档、Disabled 统一降不透明度），禁止 A 按钮悬停变色、B 按钮悬停放大、C 按钮出阴影。
 4. **选中态「语义 → 视觉」1:1 封闭绑定锁（治“选中态好几种”）**：
-   - 全站选中/激活态总量 **≤ 2 种配方**，且必须在 Spec 写死语义绑定字典（例：轻量项 `nav_item / list_row / menu_item / segmented_option / filter_option` 全部绑定唯一配方 A，可选重型块或顶栏视图 Tab 绑定配方 B；其余写法显式列入 `forbidden`），键盘 `:focus-visible` 全站唯一公式。
+   - 全站选中/激活态总量 **≤ 2 种配方**，且必须在 Spec 写死语义绑定字典（例：轻量项 `nav_item / list_row / menu_item / segmented_option / filter_option` 全部绑定唯一配方 A，可选重型块或顶栏视图 Tab 绑定配方 B；其余写法显式列入 `forbidden`），键盘 `:focus-visible` 全站唯一公式；
+   - **选中/聚焦绝不凌驾于结构之上且严禁双层边框**：选中与聚焦只做槽内单层视觉变化，严禁借 `sticky` / `z-index` 抬升压盖同级兄弟元素，严禁自带边框控件在原边框外再叠 `outline` 画出内外两层框。
 5. **骨架组件与三层 DNA 锁（第 5、6 把锁见 `references/craft/design-system.md`）**：同步在 Spec 签死 **Canonical Shell & Components（同 ID 单一契约与 `exact/adapt/exemplar`）** 与 **Style Kernel / Creative Field（不变量与开放区边界）**。
 
 ## 3. Visual Order 与布局家族
@@ -103,7 +104,7 @@ Token 只是词典，风格统一是同一套造句语法与物理世界假设�
 6. **圆角容器单侧竖条 & 零偏移发光**：圆角框边缘贴彩色激活竖条，或无偏移外发光冒充层次；
 7. **玻璃叠玻璃 & 内容层铺毛玻璃**：半透明材质侵入内容层或双层叠加毁掉对比度；
 8. **条件性文字条挤压原结构**：未配 API Key 等提示条硬塞文档流顶矮主画布或挤歪对齐；
-9. **State geometry jump / Reflow**：`hover/focus/selected/loading/error` 切字重或边框引起尺寸跳动；
+9. **State geometry jump / Peer Overlap / Double-Border Focus**：`hover/focus/selected/loading/error` 切字重或边框引起尺寸跳动；选中项借 `sticky`/`z-index` 抬升压盖同级兄弟元素；自带边框控件在聚焦/选中时再叠外 `outline` 形成内外双层框；
 10. **结构迁就内容 / 零数据抹平结构底子**：并排模块或同排卡片随条目多少高低不齐，或零数据/未启用态把热力图、点阵、坐标轴等可视化骨架整块删除塌成大片死空；
 11. **原生表面未纳管**：露出默认 `textarea` 拖拽角、刺眼默认蓝聚焦框或割裂滚动条；
 12. **暗色眩光 & 图文无蒙层**：纯黑大底配纯白正文、图片压字无 Scrim 蒙层、图片拉伸变形；
