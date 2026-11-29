@@ -7,6 +7,7 @@
  *   2. Runtime Geometry / Border / Shadow / Font-Size Budgets (+ zero-offset glow)
  *   3. Selection State Computed-Style Diffs (> maxSelectionGrammars + fontWeight/border reflow)
  *   4. Same-Role Control Parity (buttons / inputs / tabs height & radius consistency)
+ *   5. Same-Row Side-by-Side Panel Baseline Drift & Hanging Chart Plot Dead-Void Detection
  *
  * Usage:
  *   Pass `auditStyleGrammar` into Playwright `page.evaluate(auditStyleGrammar, budgets)`
@@ -25,6 +26,9 @@ function auditStyleGrammar(options) {
     maxControlRadiiPerRole: typeof opts.maxControlRadiiPerRole === "number" ? opts.maxControlRadiiPerRole : 2,
     minContainerWidth: typeof opts.minContainerWidth === "number" ? opts.minContainerWidth : 120,
     minContainerHeight: typeof opts.minContainerHeight === "number" ? opts.minContainerHeight : 48,
+    maxRowBottomDriftPx: typeof opts.maxRowBottomDriftPx === "number" ? opts.maxRowBottomDriftPx : 16,
+    maxChartBottomVoidPx: typeof opts.maxChartBottomVoidPx === "number" ? opts.maxChartBottomVoidPx : 40,
+    maxChartBottomVoidRatio: typeof opts.maxChartBottomVoidRatio === "number" ? opts.maxChartBottomVoidRatio : 0.22,
     maxSamples: typeof opts.maxSamples === "number" ? opts.maxSamples : 5,
   };
 
@@ -163,6 +167,12 @@ function auditStyleGrammar(options) {
           desc: describeNode(el),
           sig,
           selected: isSelectedNode(el),
+          rect,
+          position: cs.position || "static",
+          paddingTop: parseFloat(cs.paddingTop) || 0,
+          paddingBottom: parseFloat(cs.paddingBottom) || 0,
+          borderTopWidth: parseFloat(cs.borderTopWidth) || 0,
+          borderBottomWidth: parseFloat(cs.borderBottomWidth) || 0,
         });
       }
     }
@@ -228,18 +238,141 @@ function auditStyleGrammar(options) {
     }
   }
 
-  // Sibling containment drift: same parent has >=2 non-selected container children with >1 surface signature
+  function isVisibleNode(node) {
+    const ncs = getComputedStyle(node);
+    if (ncs.display === "none" || ncs.visibility === "hidden" || parseFloat(ncs.opacity) === 0) return false;
+    const nr = node.getBoundingClientRect();
+    return nr.width > 0 && nr.height > 0;
+  }
+
+  function findCharts(panelEl) {
+    const charts = [];
+    const ownTag = (panelEl.tagName || "").toLowerCase();
+    const candidates = ownTag === "svg" || ownTag === "canvas"
+      ? [panelEl]
+      : Array.from(panelEl.querySelectorAll ? panelEl.querySelectorAll("svg, canvas") : []);
+    for (const c of candidates) {
+      if (!isVisibleNode(c)) continue;
+      const cr = c.getBoundingClientRect();
+      if (cr.width >= 80 && cr.height >= 48) {
+        charts.push({ el: c, rect: cr });
+      }
+    }
+    return charts;
+  }
+
+  function findEffectiveContentBottom(panelEl, chartBottom) {
+    let maxBottom = chartBottom;
+    const descendants = Array.from(panelEl.querySelectorAll ? panelEl.querySelectorAll("*") : []);
+    for (const d of descendants) {
+      if (!isVisibleNode(d)) continue;
+      const dTag = (d.tagName || "").toLowerCase();
+      const childCount = d.children ? d.children.length : 0;
+      const hasLeafContent =
+        dTag === "svg" ||
+        dTag === "canvas" ||
+        dTag === "img" ||
+        dTag === "table" ||
+        dTag === "button" ||
+        dTag === "input" ||
+        (childCount === 0 && typeof d.textContent === "string" && d.textContent.trim().length > 0);
+      if (hasLeafContent) {
+        const dr = d.getBoundingClientRect();
+        if (dr.bottom > maxBottom) maxBottom = dr.bottom;
+      }
+    }
+    return maxBottom;
+  }
+
+  function groupSideBySideRows(kids) {
+    const flowKids = kids
+      .filter((k) => k.position !== "fixed" && k.position !== "absolute" && k.position !== "sticky")
+      .slice()
+      .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
+    const rows = [];
+    for (const item of flowKids) {
+      let placed = false;
+      for (const row of rows) {
+        const anchorTop = row[0].rect.top;
+        const topAligned = Math.abs(item.rect.top - anchorTop) <= 12;
+        const horizontallyDisjoint = row.every(
+          (other) => item.rect.left >= other.rect.right - 8 || other.rect.left >= item.rect.right - 8
+        );
+        if (topAligned && horizontallyDisjoint) {
+          row.push(item);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) rows.push([item]);
+    }
+    return rows.filter((row) => row.length >= 2);
+  }
+
+  // Sibling containment drift + same-row panel baseline alignment + hanging chart plot detection
   const siblingContainmentDrift = [];
+  const siblingRowBaselineDrift = [];
+  const chartPlotHanging = [];
   for (const [parent, kids] of containerChildrenByParent.entries()) {
     const neutral = kids.filter((k) => !k.selected);
-    if (neutral.length < 2) continue;
-    const sigs = new Set(neutral.map((k) => k.sig));
-    if (sigs.size > 1) {
-      siblingContainmentDrift.push({
-        parent: describeNode(parent),
-        distinctSignatures: sigs.size,
-        children: neutral.slice(0, budgets.maxSamples).map((k) => ({ node: k.desc, sig: JSON.parse(k.sig) })),
-      });
+    if (neutral.length >= 2) {
+      const sigs = new Set(neutral.map((k) => k.sig));
+      if (sigs.size > 1) {
+        siblingContainmentDrift.push({
+          parent: describeNode(parent),
+          distinctSignatures: sigs.size,
+          children: neutral.slice(0, budgets.maxSamples).map((k) => ({ node: k.desc, sig: JSON.parse(k.sig) })),
+        });
+      }
+    }
+
+    const rows = groupSideBySideRows(kids);
+    for (const row of rows) {
+      const bottoms = row.map((c) => c.rect.bottom);
+      const deltaPx = Math.round(Math.max(...bottoms) - Math.min(...bottoms));
+      if (deltaPx > budgets.maxRowBottomDriftPx) {
+        siblingRowBaselineDrift.push({
+          parent: describeNode(parent),
+          deltaPx,
+          children: row.slice(0, budgets.maxSamples).map((c) => ({
+            node: c.desc,
+            height: Math.round(c.rect.height),
+            bottom: Math.round(c.rect.bottom),
+          })),
+        });
+      }
+
+      for (const panel of row) {
+        const charts = findCharts(panel.el);
+        if (charts.length === 0) continue;
+        const innerHeight =
+          panel.rect.height -
+          panel.paddingTop -
+          panel.paddingBottom -
+          panel.borderTopWidth -
+          panel.borderBottomWidth;
+        if (innerHeight <= 0) continue;
+        const panelInnerBottom = panel.rect.bottom - panel.paddingBottom - panel.borderBottomWidth;
+        const maxChartBottom = Math.max(...charts.map((ch) => ch.rect.bottom));
+        const maxChartHeight = Math.max(...charts.map((ch) => ch.rect.height));
+        const effectiveBottom = findEffectiveContentBottom(panel.el, maxChartBottom);
+        const deadVoidPx = Math.round(panelInnerBottom - effectiveBottom);
+        const deadVoidRatio = deadVoidPx / innerHeight;
+        if (
+          deadVoidPx > budgets.maxChartBottomVoidPx &&
+          deadVoidRatio > budgets.maxChartBottomVoidRatio &&
+          maxChartHeight < innerHeight * 0.78
+        ) {
+          chartPlotHanging.push({
+            parent: describeNode(parent),
+            panel: panel.desc,
+            panelHeight: Math.round(panel.rect.height),
+            plotHeight: Math.round(maxChartHeight),
+            deadVoidPx,
+            deadVoidRatio: Math.round(deadVoidRatio * 100) / 100,
+          });
+        }
+      }
     }
   }
 
@@ -249,6 +382,16 @@ function auditStyleGrammar(options) {
   }
   if (siblingContainmentDrift.length > 0) {
     violations.push(`sibling-containment-drift: ${siblingContainmentDrift.length} parent(s) mix container boundaries`);
+  }
+  if (siblingRowBaselineDrift.length > 0) {
+    violations.push(
+      `sibling-row-baseline-drift: ${siblingRowBaselineDrift.length} horizontal row(s) exceed ${budgets.maxRowBottomDriftPx}px bottom-edge delta`
+    );
+  }
+  if (chartPlotHanging.length > 0) {
+    violations.push(
+      `chart-plot-hanging: ${chartPlotHanging.length} side-by-side chart panel(s) leave >${budgets.maxChartBottomVoidPx}px dead bottom void`
+    );
   }
   if (radiusSet.size > budgets.maxDistinctRadius) {
     violations.push(`runtime-radius-budget: ${radiusSet.size} (${Array.from(radiusSet).sort((a, b) => a - b).join(",")}) > max ${budgets.maxDistinctRadius}`);
@@ -290,6 +433,8 @@ function auditStyleGrammar(options) {
     summary: {
       surfaceClusters: surfaceMap.size,
       siblingDriftCount: siblingContainmentDrift.length,
+      siblingRowBaselineDriftCount: siblingRowBaselineDrift.length,
+      chartPlotHangingCount: chartPlotHanging.length,
       distinctRadii: Array.from(radiusSet).sort((a, b) => a - b),
       distinctBorders: borderSet.size,
       distinctShadows: shadowSet.size,
@@ -303,6 +448,8 @@ function auditStyleGrammar(options) {
       samples: items.slice(0, budgets.maxSamples),
     })),
     siblingContainmentDrift,
+    siblingRowBaselineDrift,
+    chartPlotHanging,
     selectionDiffs: Array.from(selectionMap.entries()).map(([recipe, items]) => ({
       recipe,
       count: items.length,
