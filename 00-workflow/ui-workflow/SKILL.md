@@ -12,13 +12,14 @@ description: 自包含的 UI/UX 设计、视觉语言提取、跨屏风格一致
 
 ## 总规则
 
-1. **走最小合法路径**：先按任务大小选路径，只读当下阶段与命中平台的文件；不把小改做成全套流程。
-2. **证据四级与最低稳定化**：所有事实标 `Observed / Resolved / Generated / Unknown`；影响业务语义、设计方向或可见行为的 Unknown 必须先问 Human/上游；为补全当前界面而做的 `Generated` 局部决策默认只稳定在 `local/session`，禁止静默晋升为全局风格。
-3. **Spec-before-Code 与单屏门禁**：任何 Human 可感知变化必须先落 Spec 再改生产代码。涉及全局视觉方向重塑、换肤或主壳层大改时，铺开全站代码与打包前**必须先交付 1 屏真实渲染图给 Human 拍板**（口头要求“自行跑完自评并出包”不能豁免此门禁，AI 自评仅限筛查机械缺陷）。
-4. **先盘信息、先定结构骨架，再填内容与锁文法**：严禁先把所有信息一股脑堆上屏再去“调样式”（`Content-Dump-First`）；必须先将信息分桶裁剪、画出无内容的抽象结构骨架并预演极值容量，证明骨架成立后再往槽位填内容；随后签死 **Style Kernel（5–12 条硬身份底线）→ 6 把封闭统一锁 → Canonical Components（同 ID 单一契约）**。
-5. **视觉语法原语前置封闭，页面层禁手写五件套**：`Surface / Control / Selectable / Divider` 等底层视觉语法原语必须在第 1 页动工前先在 `primitive_paths` 建完封闭变体；页面与业务目录严禁现场拼接裸背景、边框、圆角、投影与选中态，只负责排布局与消费封闭原语。
-6. **跨平台通用工艺不漏读**：布局防挤压、耗时三档、表单人因、四类空态、可逆防错、材质分层与暗色光学属于通用底线，任何端的设计与审查都必须按需读取 `references/craft/`。
-7. **单一真相源与双引擎机械验证**：设计唯一权威是 `UI-DESIGN-SPEC.md`（内嵌同源 JSON Manifest），非平凡实现必须有 `IMPLEMENTATION-STRUCTURE.md`；可见 UI 禁止只看源码或 E2E 通过就宣称完成，必须交付静态 + 运行态脚本审计与真实渲染（多屏并排）证据。
+1. **理解成本与操作成本只靠 UI/UX 交互解决，严禁用文字解释；界面文案必须简短标准（UX-First, Never Text-As-Crutch，最高铁律）**：任何试图靠写口语大白话、加长段说明句去降低用户理解成本或操作成本的做法，一律判为**错误路径**。产品界面只用简短标准的产品文案（与 Agent 跟人对话用的大白话严格区分）；用户看不懂或找不到操作落脚点，必须从 UI/UX 交互与结构解决（清晰层级、显性状态、直接示能，以及**对象主体完整性**——一个核心业务对象就是一张独立载体/卡片，所有状态与操作统一落在对象本体上，严禁拆成碎行）。
+2. **走最小合法路径**：先按任务大小选路径，只读当下阶段与命中平台的文件；不把小改做成全套流程。
+3. **证据四级与最低稳定化**：所有事实标 `Observed / Resolved / Generated / Unknown`；影响业务语义、设计方向或可见行为的 Unknown 必须先问 Human/上游；为补全当前界面而做的 `Generated` 局部决策默认只稳定在 `local/session`，禁止静默晋升为全局风格。
+4. **Spec-before-Code 与单屏门禁**：任何 Human 可感知变化必须先落 Spec 再改生产代码。涉及全局视觉方向重塑、换肤或主壳层大改时，铺开全站代码与打包前**必须先交付 1 屏真实渲染图给 Human 拍板**（口头要求“自行跑完自评并出包”不能豁免此门禁，AI 自评仅限筛查机械缺陷）。
+5. **先盘信息、先定结构骨架，再填内容与锁文法**：严禁先把所有信息一股脑堆上屏再去“调样式”（`Content-Dump-First`）；必须先将信息分桶裁剪、画出无内容的抽象结构骨架并预演极值容量，证明骨架成立后再往槽位填内容；随后签死 **Style Kernel（5–12 条硬身份底线）→ 6 把封闭统一锁 → Canonical Components（同 ID 单一契约）**。
+6. **视觉语法原语前置封闭，页面层禁手写五件套**：`Surface / Control / Selectable / Divider` 等底层视觉语法原语必须在第 1 页动工前先在 `primitive_paths` 建完封闭变体；页面与业务目录严禁现场拼接裸背景、边框、圆角、投影与选中态，只负责排布局与消费封闭原语。
+7. **跨平台通用工艺不漏读**：布局防挤压、耗时三档、表单人因、四类空态、可逆防错、材质分层与暗色光学属于通用底线，任何端的设计与审查都必须按需读取 `references/craft/`。
+8. **单一真相源与双引擎机械验证**：设计唯一权威是 `UI-DESIGN-SPEC.md`（内嵌同源 JSON Manifest），非平凡实现必须有 `IMPLEMENTATION-STRUCTURE.md`；可见 UI 禁止只看源码或 E2E 通过就宣称完成，必须交付静态 + 运行态脚本审计与真实渲染（多屏并排）证据。
 
 ## 归谁定
 
@@ -82,9 +83,9 @@ description: 自包含的 UI/UX 设计、视觉语言提取、跨屏风格一致
 | `scripts/drift-audit.py` | 静态审计源码：scale 外 spacing/radius、圆角/边框/阴影/字号熵预算、裸色逃逸、页面层禁写视觉五件套、选中态指纹与 `transition: all`（运行，不阅读）。命令：`python3 -I <skill>/scripts/drift-audit.py <源码目录> --manifest <Spec.md> --primitive-paths <原语目录>` | Inheritance Gate 与代码交付前必跑 |
 | `scripts/style-grammar-audit.js` | 运行态 DOM 视觉语法聚类审计：同屏容器外壳聚数、同级兄弟容器分裂、同语义控件高度/圆角一致率、选中态兄弟差分与 Reflow、同排并排面板底边对齐与图表绘区悬空、同级水平兄弟重叠与双层聚焦框检测（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 多组件/多页面渲染验收必跑 |
 | `scripts/shadow-clip-audit.js` | 运行态 DOM 阴影裁切物理审计（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 含外投影、悬浮弹层、滚动容器卡片或无边框窗口时必跑 |
-| `evals/EVALS.md` | 本 skill 的全阶段行为测试用例（E1–E37） | 仅修改本 skill 后用于回归实测；执行常规任务时不读 |
+| `evals/EVALS.md` | 本 skill 的全阶段行为测试用例（E1–E38） | 仅修改本 skill 后用于回归实测；执行常规任务时不读 |
 
 ## 完成门槛与核心禁止速查
 
 - **12 项 Gate 缺一不可**：Routing → Inheritance → Evidence → Alignment（含全局换肤单屏门禁）→ UI Definition → Style Unity & Visual → Spec（过 `spec-lint.py`）→ Primitives-First & Structure → Implementation → Dual-Engine Drift（静态 + 运行态）→ Rendered & Multi-Screen Parity → Human Review。
-- **高频致命禁令（命中任一即失败）**：`Content-Dump-First`（先把所有信息一股脑堆上屏再事后调样式，未先定骨架与槽位预算）、`Combinatorial Style Drift`（词表合规但边框/嵌入式/卡片/选中态拼装分裂）、`Ad-Hoc Page Styling`（页面层绕过原语手写视觉五件套）、`Structural-Squeeze Notice`、`Selection Peer Overlap`（选中项借 `sticky`/`z-index` 压盖同级邻居）、`Double-Border Focus`（自带边框控件聚焦再叠外 `outline`）、`Glass-on-Glass`、`Fake Chrome`、`Modal-on-Modal`、`Mode Error`、`State Reflow`、`Phantom Inheritance`、`Code-First Design`、`Copy-Paste Expansion`、`Source-Only Confidence`、`Test-Pass-As-UI-Pass`、`AI-Judge-As-Taste`、`User-as-Linter`、`Checklist Theater`。
+- **高频致命禁令（命中任一即失败）**：`Text-As-UX-Crutch`（靠大白话/解释句替难懂交互背锅，未用标准文案 + UI/UX 交互解决理解与操作成本）、`Fragmented-Object-Identity`（把单个业务对象拆成散落碎行，失去主体认知与操作落脚点）、`Content-Dump-First`（先把所有信息一股脑堆上屏再事后调样式，未先定骨架与槽位预算）、`Combinatorial Style Drift`（词表合规但边框/嵌入式/卡片/选中态拼装分裂）、`Ad-Hoc Page Styling`（页面层绕过原语手写视觉五件套）、`Structural-Squeeze Notice`、`Selection Peer Overlap`（选中项借 `sticky`/`z-index` 压盖同级邻居）、`Double-Border Focus`（自带边框控件聚焦再叠外 `outline`）、`Glass-on-Glass`、`Fake Chrome`、`Modal-on-Modal`、`Mode Error`、`State Reflow`、`Phantom Inheritance`、`Code-First Design`、`Copy-Paste Expansion`、`Source-Only Confidence`、`Test-Pass-As-UI-Pass`、`AI-Judge-As-Taste`、`User-as-Linter`、`Checklist Theater`。
