@@ -83,7 +83,7 @@ description: 自包含的 UI/UX 设计、视觉语言提取、跨屏风格一致
 | `scripts/drift-audit.py` | 静态审计源码：scale 外 spacing/radius、圆角/边框/阴影/字号熵预算、裸色逃逸、页面层禁写视觉五件套、选中态指纹与 `transition: all`（运行，不阅读）。命令：`python3 -I <skill>/scripts/drift-audit.py <源码目录> --manifest <Spec.md> --primitive-paths <原语目录>` | Inheritance Gate 与代码交付前必跑 |
 | `scripts/style-grammar-audit.js` | 运行态 DOM 视觉语法聚类审计：同屏容器外壳聚数、同级兄弟容器分裂、同语义控件高度/圆角一致率、选中态兄弟差分与 Reflow、同排并排面板底边对齐与图表绘区悬空、同级水平兄弟重叠与双层聚焦框检测（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 多组件/多页面渲染验收必跑 |
 | `scripts/shadow-clip-audit.js` | 运行态 DOM 阴影裁切物理审计（运行，不阅读）。在 Playwright `evaluate` 或 DevTools 中执行 | 含外投影、悬浮弹层、滚动容器卡片或无边框窗口时必跑 |
-| `evals/EVALS.md` | 本 skill 的全阶段行为测试用例（E1–E38） | 仅修改本 skill 后用于回归实测；执行常规任务时不读 |
+| `evals/EVALS.md` | 本 skill 的全阶段行为测试用例（E1–E39） | 仅修改本 skill 后用于回归实测；执行常规任务时不读 |
 
 ## 完成门槛与核心禁止速查
 
