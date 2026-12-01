@@ -83,9 +83,14 @@ Human / external authority：
 - subjective visual quality；
 - Agent 无法访问的 physical-device sensory judgment；
 - business/product choice；
-- inaccessible external manual process。
+- inaccessible external manual process；
+- external release / exposure approval, client sign-off, or production qualification when owned by external authority。
 
-Agent 不得把无法实际观察的事情报告为 PASS，也不得把本可机械证明的事实无理由转嫁给 Human。
+Agent 不得把无法实际观察的事情报告为 PASS，不得把 `Stage PASS` 冒充对外发布或外部签收，也不得把本可机械证明的事实无理由转嫁给 Human。
+
+## Post-Release / External Feedback Baseline
+
+收到针对已发布版本或接收方衍生版本的反馈时，先记录实际反馈基线（版本号/构建身份、环境、输入与现场衍生改动），再按归因分流：违背该版已承诺行为 → 新维护 Stage；词义/口径/规则/接受标准变化 → Product；公开契约/边界/兼容变化 → Architecture。已关闭历史 Stage 永不回写旧 Findings。
 
 ## After Finding Freeze
 

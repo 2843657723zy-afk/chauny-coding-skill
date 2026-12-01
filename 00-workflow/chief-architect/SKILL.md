@@ -176,7 +176,7 @@ Observability 是运行能力，不是第四层测试。区分六类能力：Dia
 
 根据 Product Definition + Product Atoms、Repository Reality、Current / Near Stage 与风险主动扫描被触发技术域，防止静默遗漏；未触发域不创建空章节、不逐项写 N/A。
 
-覆盖 Client / Offline / Cross-device、API / Interface、Identity / Access / Admin、Data Core、Realtime、AI / Agent、Money / Billing、Media / Storage、Security / Abuse、Notifications、Third-party Integrations、Data Governance / Privacy、Platform Ops、Observability、Analytics / BI / Experimentation / Cost、Social / Feed / Ranking / Location、Quality / Verification、Conventions。
+覆盖 Client / Offline / Cross-device、API / Interface、Identity / Access / Admin、Data Core、Realtime、AI / Agent、Money / Billing、Media / Storage、Security / Abuse、Notifications、Third-party Integrations、Data Governance / Privacy、Platform Ops、Observability、Analytics / BI / Experimentation / Cost、Social / Feed / Ranking / Location、Quality / Verification、Conventions、Release / Feedback Baseline / Handover Surface、Deterministic Core / Protocol / Machine Contract Surface。
 
 完整触发条件与检查项见 `references/domain-guide.md`。
 
@@ -225,7 +225,9 @@ Roadmap 冻结前完成当前真正需要的 Foundational Decisions、Technology
 
 `Accepted Requirements + Product Outcomes + Architecture Dependencies + Risk → Stage-n`
 
-Stage 应形成真实可观察 Product Outcome 或不可拖延的高风险 Foundational 验证；尽量纵向贯穿必要层；完成后系统仍可运行和验证；不依赖未来 Stage 才成立；高风险真实链路尽早验证；基础设施只建设到近期实际使用程度；不以降低正确性 / 安全 / 数据完整性换进度。
+Stage 应形成真实可观察 Product Outcome（有界面项目为真实交互结果，无界面 CLI / API / SDK / 引擎项目为真实公开入口的返回、状态或产物）或不可拖延的高风险 Foundational 验证；尽量纵向贯穿必要层；完成后系统仍可运行和验证；不依赖未来 Stage 才成立；高风险真实链路尽早验证；基础设施只建设到近期实际使用程度；不以降低正确性 / 安全 / 数据完整性换进度。
+
+**Stage 与对外发布解耦**：`Stage-n` 定义内部可验证建设成果；面向特定受众的分批分发、环境部署、灰度开放或反馈窗口属于发布边界（按项目既有版本/构建标识引用 Stage 成果，不强制 1:1）。内部后续已授权 Stage 可继续推进，对外发布候选须保持独立依赖闭包且不夹带未授权范围。
 
 Roadmap 写入 `docs/architecture/ROADMAP.md`；Product Evolution 只作为上游方向。排期仅在有可靠容量 / 截止依据时写 Target Window / Date 等，否则只写 Appetite / Relative Size / Dependency Order / Risk。
 
@@ -256,6 +258,7 @@ Blueprint 负责把：
 变化处理：
 
 - Product semantics 改变 → 回 Product，再重做受影响 Scope / Architecture / Roadmap / Stage。
+- 已交付/已关闭历史 Stage 收到外部反馈 → 历史 Stage 文档保持只读；违背原契约的缺陷、或经 Product/Architecture 重裁后的语义与兼容变化，统一通过新建顺序维护/修订 Stage 承接，并覆盖原基线与受影响后续 Stage 的直接回归。
 - Reality 与架构假设冲突 → 只修正受影响决定和 Stage，不开放式重规划全系统。
 - 历史问题直接阻塞 Current Stage → 只纳入必要修正。
 - 未来非阻塞问题 → 记录 Revisit Trigger，不扩大 Current Stage。

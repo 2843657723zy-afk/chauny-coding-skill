@@ -115,7 +115,7 @@ Capability | Mode | Provider | Why | Data Impact | Cost Shape | Limits | Failure
 ID | Decision | Area | Revisit Trigger
 ```
 
-每条完整论证按 `technology-selection.md` 的 Foundational Decision 结构。普通 Reversible Decision 不进 DECISIONS。若项目保留历史 ADR，superseded 记录不得与当前决定同时看起来有效。
+每条完整论证按 `technology-selection.md` 的 Foundational Decision 结构。普通 Reversible Decision 不进 DECISIONS。已被替代的 ADR 直接从主工作区删除，历史由外部版本库或归档承担，不在正文中与现行决定并存。
 
 ## 12. ROADMAP.md
 

@@ -125,8 +125,8 @@ Actions 描述明确状态变化，不写长伪代码，除非必须冻结接口
 
 Task 默认不得放：
 - 全仓 suite、完整 E2E/真机 journey、deployment、所有 remote sink 检查、load test。
-- `git push` / CI 等待；Task 只本地提交，push 属 Slice 收口，一次性触发一轮。
-- iOS agent 侧编译、`xcodebuild test`、本地运行 Xcode。编译由 Human 在共享 DerivedData 上增量执行；单测代码可写但运行归 Stage 前/发版前脚本补测；真机操作不属于 Agent，Slice 收口给 Human 检查清单。
+- 无授权的 `git push` 或等待远程 CI；Task 默认只本地提交，向共享远端推送须先核对分支策略、自动部署副作用与当前授权，再决定是否在 Slice 收口推送。
+- 与局部风险不匹配的高成本构建或不可访问硬件操作；在获授权且工具可运行的环境中由 Agent 直接做机械构建/测试，超出局部预算的高成本构建聚合到最早有意义的 Slice/Stage，仅将 Agent 确实无法访问的物理真机或外部环境交 Human / External Authority 并附最短检查清单。
 - 默认复用已有构建状态与缓存，能增量不全量；`clean build`、独立私有 build cache、真机运行、远程 CI、完整 test suite 只有明确 Trigger 才升级。
 
 Done When 只证明当前 Task；真实能力由 Slice Test 证明。

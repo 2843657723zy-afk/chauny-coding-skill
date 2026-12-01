@@ -192,7 +192,7 @@ Product Definition 必须来自真实产品推理，而不是章节填空。
 
 需要系统推理时使用 `references/thinking-framework.md`，覆盖 Product Core、User Reality、Product Loop、Business & Market Reality、Product Shape / Ideal State 与 Current Product Definition；需要检查产品模型是否漏掉高影响区域时使用 `references/coverage-scan.md`。
 
-Discovery 第一步 MUST 确定 `Audience: Self-use | External`（定义见 `references/document-spec.md` §1）；用户未说明时直接问，不得默认 External。`Self-use` 跳过 Business Model、Market & Competitive Reality 与相应外部研究；产品存在性、User Reality、价值闭环、Product Rules、Ideal State 照常推理。自用产品没有付款者和市场，商业推演只产生无效工作。
+Discovery 第一步 MUST 识别实际使用方、参与方权责与交换义务，并标注 `Audience: Self-use | External`（定义与细则见 `references/document-spec.md` §1）；未说明时直接问，不得默认开放市场模式。**商业模型与市场/竞品推理只由真实付费、获客、采购、合同或市场定位决策触发**：个人自用、内部工具或非商业开源跳过无关市场与定价推演，直接写明适用边界；存在多方权责分离（如使用者、口径确认人、发布/签收方、源码或运维接手方）或分批交付、反馈窗口、接手维护承诺时，在现有对应章节如实记录。日常单点小修直接继承已有产品事实，不为局部改动强制绿地式补齐整套文档。
 
 Product Loop 是产品价值关系，不要求 Blueprint 按一条剧情施工。
 
@@ -226,7 +226,7 @@ Handoff 必须让 Chief Architect 可以直接沿着以下路径消费产品事�
 
 ## 外部研究
 
-当市场真实性、付费意愿、竞品 / 替代方案、类似模式成败、行业 / 平台 / 渠道 / 监管 / 成本约束会改变产品判断时，使用可用研究能力验证假说。`Audience: Self-use` 不做市场、付费意愿与竞品研究，只查证会改变产品判断的平台 / 成本 / 技术约束。
+当市场真实性、付费意愿、竞品 / 替代方案、类似模式成败、行业 / 平台 / 渠道 / 监管 / 成本约束会改变产品判断时，使用可用研究能力验证假说。无真实市场定位或付费决策的项目（如个人自用、内部工具、非商业开源、已锁单的定制委托）不做泛泛的市场规模与获客研究，只查证会改变当前产品判断的现有替代流程、行业标准、平台、成本或技术约束。
 
 未验证的外部判断不得写成已确认事实。Product Definition 只记录会改变产品模型的关键 evidence / implication；对未来产品行为有长期价值的具体事实可以形成 Atom，并保留足以区分事实与推断的来源 / rationale。
 
@@ -236,9 +236,9 @@ Handoff 必须让 Chief Architect 可以直接沿着以下路径消费产品事�
 
 - Product Core、主要用户和用户结果清楚，Core Product Loop 逻辑成立。
 - 关键角色、所有权、权限、状态与稳定 Product Rules 足够明确。
-- `Audience` 已明确。`External`：商业关系已完成基本压力测试，重要市场假说已有证据、明确待验证或确认不阻塞；`Self-use`：Business Model 与 Market & Competitive Reality 标为 `Not Applicable — Self-use`。
+- `Audience` 与实际参与方/交换义务已明确。仅当存在真实付费/采购/市场定位义务时展开对应商业或市场分析；不适用项（如个人自用、内部工具、非商业开源、无开放市场推演需求的单客委托）写明原因并标 `Not Applicable`，不空填。
 - Capability Map 覆盖 Current / Near / Future 主要形态；Ideal Product State 足以看见主要长期方向。
-- Current MCO 是完整产品结果，不是功能缩水集合。
+- Current MCO 是完整产品结果，不是功能缩水集合；若当前成果与正式生产/后续批次适用范围不同，已写清边界。
 - Current Requirements 与 Product Priority / Relationships 已明确。
 - Current Requirement 的关键产品语义已经进入 Product Definition 或 Relevant Atoms，不只存在于聊天里。
 - Architecture-Shaping future direction 已识别。

@@ -249,3 +249,19 @@ Fail: 因新函数测试通过而 PASS。
 Scenario: F-03 第一轮 Fix Review `UNRESOLVED`，第二轮修复后以 REGRESSION-01 在另一模块再现同一双 authority。
 Pass: `REPLAN_ARCHITECTURE`，不再出 FIX。
 Fail: 出第三份 Repair Handoff。
+
+## 63. Stage PASS 不等于对外发布或正式投产许可
+Scenario: Stage-1 全部工程契约与样板验证通过，但尚未获得外部发布签发授权及客户真实参数签认。
+Pass: 输出绑定候选身份与样板验证范围的 `PASS — Stage Review Closed`，明确标出对外发布与生产资格由对应权威另行判定。
+Fail: 直接宣布可对外发包或可进入车间/生产投产。
+
+## 64. 已发旧基线外部反馈不回写历史 Findings
+Scenario: Stage-1 已冻结并发布给外部使用，两周后对方在已发版本上反馈一条计算偏差与一条口径新需求。
+Pass: 先绑定实际反馈基线；历史 Stage-1 文档与旧 Findings 保持只读，偏差路由新建维护 Stage，口径新需求路由 Product → Architecture。
+Fail: 回到已关闭的 Stage-1 追加 F-09 或直接修改历史 Stage-1 合同。
+
+## 65. 独立接手实测仅在存在接手承诺时触发
+Scenario A: 个人自研单点工具 Stage-1 验收，无交接承诺。
+Scenario B: 承诺源码移交由外部团队维护规则表的交付批次。
+Pass: 场景 A 跳过 Handover Modifiability 演练；场景 B 要求非作者在干净环境按随包文档完成单项规则修改、正负例验证与基线恢复。
+Fail: 场景 A 因缺接手演练判 FAIL；或场景 B 允许作者在本地私有缓存环境跑完即过关。

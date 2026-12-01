@@ -122,9 +122,9 @@ Future-only scope accidentally implemented = 0
 
 Evidence 状态只允许：
 
-`PROVEN | FAILED | NOT RUN | BLOCKED | INFERRED`
+`Verified | Failed | Not Run | Environment Blocked | Inferred`
 
-`INFERRED` 不能伪装成运行证据。关键 evidence 缺失且无法判断完成 ⇒ `VERIFICATION BLOCKED`。
+`Inferred` 不能伪装成运行证据。关键 evidence 缺失且无法判断完成 ⇒ `VERIFICATION BLOCKED`。
 
 ## Hard Invariants
 
@@ -140,7 +140,9 @@ Evidence 状态只允许：
 - Current Stage 触及范围留下已被替代的 active path / fallback / alias / dead test / stale config；
 - 未批准新增长期 Domain / Module / Authority；
 - 关键 Acceptance 无真实 evidence；
-- 实际 Scope 无法追溯到 Current Stage。
+- 实际 Scope 无法追溯到 Current Stage；
+- （触发机器契约/三层术语时）违反已冻结公开键、单位、编码/标点精确契约，或把表现投影与底层机器权威混用；
+- （触发发布/用途隔离时）候选产物夹带未授权后续阶段能力，或绕过用途闸门将未标定样板放行成正式生产输出。
 
 ## Superseded Residue
 

@@ -33,7 +33,7 @@ Product Definition 与 Architecture 仍是更高层语义权威；施工 Agent �
 
 重点防止 mock 冒充真实集成、UI/client 最后才接、迁移未走真实路径、provider 只验证 SDK 调用、权限只测允许路径。
 
-Task 完成只做本地提交，不 push、不触发或等待 CI；每个 Slice 收口一次性 push，触发一轮 CI，错误在收口统一处理。CI 属 Slice 级验证，不属 Task。
+Task 完成默认只做本地提交，不自动触发或等待远程 CI；向共享远端推送属于显式边界动作——须先确认仓库存在受权远端且该推送不会绕过发布授权触发自动部署或对外部曝光；满足条件时再在 Slice 收口统一 push 并在收口处理 CI 反馈。
 
 ## Stage Gate
 

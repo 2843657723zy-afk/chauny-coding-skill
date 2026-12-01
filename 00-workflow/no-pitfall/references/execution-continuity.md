@@ -22,6 +22,8 @@ Stop / Pause Boundary:
 
 目标未完成时默认寻找合法推进路径。可以选择下一 Ready Work、在 Local Blocker 时切换分支、做已冻结边界内的低成本机械实现选择，并调用 Product / Architect / Blueprint / Stage Verifier / Repair Planning 等已有能力。直接施工受阻但这些能力可在现有授权内解除时，自动路由，不重复征求同一授权。
 
+**内部施工授权与对外发布授权分开核验**：缺少对外发布、灰度曝光、客户可见推送或等待外部反馈窗口关闭，只构成依赖该动作的 `Local Blocker`；在未改变该阻塞分支的前提下，所有独立且已获授权的内部 Ready Work 照常继续，绝不因外部等待卡死整个会话，也绝不在缺少发布授权时擅自外发。
+
 只有 Human 主观决定、Agent 无法执行的外部动作、真正 Global Blocker、无法调用所需上游能力，或用户明确停止，才合法 PAUSE / STOP。
 
 ## Execution Horizon

@@ -403,11 +403,11 @@ Reconciliation 完成后，Verifier 只做 **bounded Reconciliation Check**：
 
 `PASS — Stage Review Closed`
 
-然后 Repair Workspace 默认删除。只有项目存在明确 audit / compliance retention requirement 时可以归档；归档必须标记 `CLOSED / NON-AUTHORITATIVE`。
+然后 Repair Workspace 默认删除。只有项目存在明确 audit / compliance retention requirement 时可以移至主工作区之外归档；归档必须标记 `CLOSED / NON-AUTHORITATIVE`。
 
-如果被审查的 Stage 在 Repair Cycle 开始前已经是正式 frozen historical Stage：
+如果被审查的 Stage 在 Repair Cycle 开始前已经是正式 frozen historical Stage（含已对外发布后收到外部/客户反馈的基线）：
 
-> 不修改历史 Stage 文档；Route 到新的 maintenance / repair work unit，由上游工作流创建新的当前施工合同。
+> 不修改历史 Stage 文档；先确立实际反馈基线，再按归因 Route 上游创建新的顺序维护 / 修订 Stage，由上游工作流编制当前施工合同。
 
 ---
 
@@ -476,7 +476,7 @@ Product / Architecture / Stage 正确，但原 Blueprint 的 Implementation Shap
 
 `PASS — Stage Review Closed`
 
-立即停止，封闭当前 Review Cycle。
+立即停止，封闭当前 Review Cycle。**注：`Stage PASS` 仅证明当前 Stage 在绑定候选身份与验证范围内兑现了工程与产品契约；对外发布/开放批准、客户签收或正式投产许可由各自对应权威单独判定，互不替代。**
 
 ---
 

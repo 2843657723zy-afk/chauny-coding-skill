@@ -183,8 +183,8 @@ Reconciliation 输入：
 
 ## Historical Stage
 
-如果 Handoff 指向的 Stage 在 Repair Cycle 开始前已经是正式 frozen historical Stage：
+如果 Handoff 或外部反馈指向的 Stage 在 Repair Cycle 开始前已经是正式 frozen historical Stage：
 
 `BLOCKED`
 
-不得改历史合同。Route 上游创建新的 maintenance / repair work unit。
+不得改历史合同。先绑定实际反馈基线，再路由上游（若语义改变先回 Product）由 Chief Architect 创建新的顺序维护 / 修订 Stage 承接，并按 Normal Stage Mode 编译。

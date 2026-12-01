@@ -32,7 +32,7 @@ Stop / Pause Boundary:
 
 当用户明确要求“全自动”“不要每步回来问”“按现有计划自己做完”等，进入 `Autonomy Mode: FULL`：目标未完成时默认寻找合法推进路径；停止或暂停必须有明确合法理由。
 
-FULL AUTO 不授权改变产品目标、Architecture Authority、未冻结 Scope、用户主观产品/商业/审美决定，也不授权伪造无法访问的人工或外部动作。
+FULL AUTO 不授权改变产品目标、Architecture Authority、未冻结 Scope、用户主观产品/商业/审美决定，**也不自动授予对外发布、功能曝光、客户可见推送或正式投产许可**，更不授权伪造无法访问的人工或外部动作。
 
 完整的 Directive、Execution Horizon、Standing Authorization、Ready Work、CONTINUE / ROUTE / PAUSE / STOP 与 checkpoint 规则见 `references/execution-continuity.md`。
 
@@ -74,6 +74,7 @@ FULL AUTO 不授权改变产品目标、Architecture Authority、未冻结 Scope
 模型容易把“认真”误解成更多防御、更多测试和更多自我审计。施工中始终执行：
 
 0. 视角：问题出现时，先问「现有系统哪儿不完善、哪儿有问题」，不问「该设计一套什么系统来解决」。先定位是哪一处现有逻辑产生了问题，在那一处修（第 39、44 条）。
+   - 边界：本条与第 39 条约束的是**功能实现**（不另造平行功能子系统、不绕开单一事实源）。遇到**已证实的架构缺陷、性能瓶颈、存储膨胀或长期运行质量问题**，不得以「改动最小」为由只做表面补丁（如只拉长轮询间隔、加局部兜底），必须按第 31 条从根因和架构层修彻底，并清掉旧的低效路径。
 
 1. 先区分 `Confirmed Defect` 与 `Hypothetical Risk`；假想风险按第 30 条先证明，不直接施工。
 2. Confirmed Defect 追到 invariant / ownership / source of truth / state / boundary 的正确层级，按第 31 条修根因。
@@ -81,7 +82,7 @@ FULL AUTO 不授权改变产品目标、Architecture Authority、未冻结 Scope
 4. 当前层级证据充分后停止该层级 hardening / 重跑 / 无关搜索，再回到 Authorized Objective 判断继续、路由、暂停或停止。
 5. Agent 只宣布自己有证据能力和裁决权的事项通过；主观或不可访问事项交 Human / External Authority。
 
-原则：假想问题要克制；真实问题要修彻底。
+原则：假想问题要克制；功能改动不另建旁路；已证实的架构/性能/长期运行质量问题必须修到根上。
 
 ## 当前 Task 纪律
 
@@ -108,7 +109,7 @@ Task Exit 后按 `references/execution-continuity.md` 重新计算 Ready Work；
 - 同一事实只在最便宜且足够的层级证明一次。
 - Mock / fake / stub 不能冒充真实集成、真实持久化、权限、迁移或远程 sink。
 - 钱与数量、数据库迁移、权限/可见性属于高风险即时验证，不全部拖到最后。
-- iOS 等重平台不把 build / test / 真机 / CI 变成每个 Task 的固定流程税；按项目规则在最早有意义的 Slice / Stage 聚合。
+- 验证执行与远端推送按实际工具访问、成本、副作用与当前授权判定：获授权且可运行的机械验证由 Agent 直接完成，不可访问硬件或高成本构建按项目规则在最早有意义的 Slice / Stage 聚合，不把平台名或自动部署远端写成无条件固定动作。
 
 证据状态必须真实区分：`Verified | Failed | Not Run | Environment Blocked | Inferred`。
 

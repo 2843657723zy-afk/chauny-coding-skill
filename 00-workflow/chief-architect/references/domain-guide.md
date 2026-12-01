@@ -308,6 +308,26 @@ Redis 不得成为资金 / 订单 / 核心内容唯一真相。
 
 检查 dependency policy、time/timezone、ID、money/currency、event naming/versioning、breaking-change/deprecation。最终结论进入 `ENGINEERING_STANDARDS.md`，不另建规则对象；详细规范以 `engineering-standards.md` 为唯一 owner。
 
+## 19. Release, Feedback Baseline & Handover Surface
+
+触发：存在面向特定受众/环境的分批发布、灰度曝光、约定反馈窗口、源码/运维独立接手，或需要隔离样板/试用态与正式生产用途。
+
+检查：
+- 内部 `Stage-n` 与对外发布范围解耦：待发候选绑定确切版本/构建/规则身份与依赖闭包，确保未授权后续能力不提前泄露。
+- 反馈基线追溯：区分现行主线事实与仍受支持的已发布兼容基线；收到针对已发版本或衍生版本的反馈时先锁定实际基线再归因。
+- 用途与放行隔离（适用时）：样板/审核态与正式生产/外部高后果动作由唯一权威放行点判定，消费端不得绕过或静默升级资格。
+- 独立接手边界（承诺移交或跨团队维护时）：冻结受保护核心、允许修改的配置/规则插槽、依赖锁与最短启动/修改/复验/回退说明，不依赖作者私有环境。
+
+## 20. Deterministic Core, Protocol & Machine Contract Surface
+
+触发：系统以无界面计算/规则引擎、公共库、CLI、MCP/Agent 工具协议或供下游程序直接消费的结构化文件为核心交付面。
+
+检查：
+- 纯计算与副作用边界：核心逻辑显式接收输入与版本，不隐藏网络/全局状态/意外磁盘写入；I/O 收敛在薄适配层。
+- 多入口同源与防错版：CLI / MCP / API / UI 共享同一编排权威与规范化结果身份；高后果导出校验期望候选身份并保证原子落盘（失败零残缺输出）。
+- 机器消费精确度：冻结输入/输出 schema、单位/精度、退出码/错误码、stdout/stderr 分离以及契约明确要求的编码/标点规则。
+- AI 辅助边界（适用时）：AI 仅负责非结构化输入抽取（保留原文出处）与诊断解释，不得绕过确定性核心算值、暗补缺参或静默激活未验规则。
+
 ## Coverage Inventory
 
 内部防丢对账，不要求项目逐项填写。主 skill 或上述条件域必须能覆盖：
@@ -323,4 +343,5 @@ Redis 不得成为资金 / 订单 / 核心内容唯一真相。
 - Social / feed / ranking / Redis / maps / smart-home / third-party integrations
 - Contract / load testing / BI / warehouse / experimentation / cost management
 - Dependencies / time / IDs / money / event naming / provider decisions / Stage verification / product clarification / architecture readiness
+- Release isolation / candidate identity / feedback baseline / handover modifiability / deterministic core / CLI / MCP / protocol contracts / artifact readback
 

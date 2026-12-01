@@ -16,9 +16,9 @@
 
 默认不跑全仓 tests、E2E、真机、deploy、remote sink inspection。
 
-特殊执行约束：
-- Task 只本地 commit，不 `git push` / 等 CI；每个 Slice 收口再一次性 push 一轮 CI。
-- iOS：Agent 不本地运行 App/Xcode、不做 iOS 编译或 `xcodebuild test`；Human 用共享 DerivedData 增量编译。单测代码照写，运行归 Stage 前/发版前脚本补测。
+特殊执行约束（按当前环境能力、成本、副作用与实际授权动态决定，不按平台名写死）：
+- 推送与外部副作用：Task 默认只做本地 commit，不假设每个仓库都允许无条件 `git push` 或触发 CI；向共享远端推送（尤其远端连接自动部署、客户可见渠道或外部 PR 分支时）必须先核对分支策略与当前授权。
+- 高成本构建与不可访问硬件：在获授权且工具可运行的环境中，Agent 直接执行机械编译与测试；只有构建/单测成本明显超出局部预算、或真机/外部系统确实无法由 Agent 访问时，才将运行聚合到最早有意义的 Slice/Stage 或交给对应 Human / External Authority（不得因平台名一刀切拒绝可用工具）。
 
 没有需要执行才能消除的不确定性时，可以不新增 executable check。
 
@@ -73,7 +73,11 @@ binding Atom 定义“真完成 vs 空壳完成”时，Capability Test 必须�
 
 **Migration**：重大 migration 才规划 representative rehearsal、idempotency/resume、rollback/recovery、必要 mixed-version、count/checksum/invariant；小而可逆 migration 不需要生产规模演练。
 
-**Direct Regression**：只保护本次改动直接可能破坏的既有行为，如 shared module/schema、public API/event、auth/session、provider/runtime、migration/shared persistence。无具体影响路径不默认全仓 regression。
+**Direct Regression**：只保护本次改动直接可能破坏的既有行为，如 shared module/schema、public API/event、auth/session、provider/runtime、migration/shared persistence、已发布兼容基线。无具体影响路径不默认全仓 regression。
+
+**Artifact / Output Readback（仅承诺供下游程序/设备消费的结构化产物时触发）**：用独立解析器回读实际输出验证格式、编码、标点或几何/结构不变量，并覆盖对应负例/损坏样本，防止“自产自验”。
+
+**Independent Handover Drill（仅承诺源码移交、跨团队接管或开源贡献者自助维护时触发）**：规划一次非作者/隔离上下文在受支持干净环境中的实操证明——仅凭随制品说明完成安装、定位权威落点、执行一项受支持修改、跑通正负例并恢复基线；无此承诺则不编译该任务。
 
 ## Observability Evidence
 

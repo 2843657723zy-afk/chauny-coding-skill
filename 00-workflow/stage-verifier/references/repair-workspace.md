@@ -151,7 +151,7 @@ Reconciliation 后，Stage Verifier 只检查：
 - 默认删除 `.workbench/repairs/Stage-<N>/`；
 - 不把 Repair Workspace 变成第三套长期事实源。
 
-若项目有明确 audit / compliance retention obligation，可归档，但必须标记：
+若项目有明确 audit / compliance retention obligation，可移至主工作区之外归档，但必须标记：
 
 `CLOSED / NON-AUTHORITATIVE`
 
@@ -159,8 +159,8 @@ Reconciliation 后，Stage Verifier 只检查：
 
 ## Historical Frozen Stage
 
-若 Repair Cycle 开始前该 Stage 已经是正式完成并冻结的历史 Stage：
+若 Repair Cycle 开始前该 Stage 已经是正式完成并冻结的历史 Stage（包括已发布后收到外部反馈的基线）：
 
 > 不修改历史 Stage Execution Contract。
 
-Route 到新的 maintenance / repair work unit，由上游工作流创建新的当前合同；历史事实保持不可变。
+先锁定实际反馈基线，再按归因 Route 到上游新建顺序维护 / 修订 Stage，由上游工作流创建新的当前合同；历史事实保持不可变。

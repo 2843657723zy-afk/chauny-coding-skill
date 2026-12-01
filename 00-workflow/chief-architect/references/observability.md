@@ -37,12 +37,12 @@ Auth、Permission、Admin、Payment、Secret、敏感数据、高影响状态变
 - Failure Coverage
 - Correlation Model
 - Runtime Visibility：开发时从哪里实时看
-- Sink Readiness：远程接收端如何初始化和验证
+- Sink Readiness：远程接收端如何初始化和验证（纯本地/离线/库/CLI 项目无远程接收端时省略，只保留适用的本地结构化诊断、错误码与产物/版本清单）
 - Event / Log Naming + 最小公共字段
 - Privacy / Redaction
 - Alert / Recovery（风险触发时）
 
-未触发类型不为表格完整创建空内容。
+未触发类型不为表格完整创建空内容；没有新触发或改变运行义务的 Stage 允许零新增观测项。
 
 ## Telemetry Envelope
 

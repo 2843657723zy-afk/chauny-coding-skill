@@ -46,7 +46,7 @@ Architecture:
 Engineering Standards:
 External Services:
 Operational Baseline:   # 适用时
-Status: DRAFT | READY | BLOCKED
+Status: READY | BLOCKED
 ```
 只列引用与状态，不复制 Decision rationale。
 

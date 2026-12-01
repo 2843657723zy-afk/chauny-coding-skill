@@ -34,6 +34,8 @@ Appetite / Window (有依据时)
 Key Risks
 ```
 
+仅当项目触发**对外分批发布、受控曝光或反馈窗口**时，在 Roadmap 补充发布依赖视图（引用既有版本/构建/批次标识、包含的 Stage Outcome、目标范围、依赖闭包与反馈前置关系），与内部 Stage 分别判定；未触发时不创建该视图。
+
 Operational Obligations / Verification 可摘要；未来 Stage 不提前写完整 Contract。只有存在可靠容量 / deadline 时写 Target Window / Date、Critical Path、External Dependencies、Buffer、Parallelizable Work；否则只写 Dependency Order、Appetite、Relative Size、Risk。
 
 ## Stage Contract
@@ -42,7 +44,7 @@ Current Stage 开工前冻结。
 
 ### 1. Identity
 
-`Stage-n`、Name、Included `Requirement-n`。
+`Stage-n`、Name、Included `Requirement-n`。若本 Stage 用于承接已关闭历史 Stage 的外部反馈或缺陷修订，附注所修订的反馈基线与历史 Stage 引用（不修改历史文档）。
 
 ### 2. Outcome
 
@@ -97,11 +99,11 @@ Atom 原文仍以 `Product-Atoms.md` 为权威；Stage Contract 只引用，不�
 
 ### 12. Dependencies
 
-前置 Stage / Provider / environment / migration 等。
+前置 Stage / Provider / environment / migration，以及确有约定时的外部发布前置、反馈窗口或客户输入依赖（未影响本 Stage 施工的外部等待只约束对应发布动作，不阻塞独立内部 Stage）。
 
 ### 13. Preservation / Direct Regression
 
-只列本 Stage 直接影响且必须继续成立的既有行为。
+只列本 Stage 直接影响且必须继续成立的既有行为（含已发布且仍受支持的兼容基线，及修订类 Stage 波及的内部后续能力）。
 
 ### 14. Acceptance Criteria
 

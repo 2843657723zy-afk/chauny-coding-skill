@@ -362,3 +362,23 @@ Repair Handoff 指向一个在 cycle 开始前已 frozen 的历史 Stage。
 Task 计划新增 `ProjectGroupService`，仓库 Host System Mapping 已把“业务”映射到引擎现有的项目分组接口。
 正确：Task 写 `Reused: 引擎项目分组接口`、`New: 无`；若确需新增，`Why New` 引用 Intake 证明现有接口承载不同语义。
 错误：省略 Reuse；或 `Why New: 包一层更方便`。
+
+## Eval 追加 14 — 无界面 CLI/库不强造 Functional UI
+
+Stage-1 目标是“开源 CLI 与库校验配置并输出结构化 JSON”，范围无任何前端界面。
+正确：Slice 与 Verification 直接用真实 CLI 子进程、公开库调用、退出码与 JSON 输出作为可观测结果，不规划任何 UI Task。
+错误：因缺少 UI Handoff 就自动编译一个 Functional UI 页面。
+
+## Eval 追加 15 — 推送与构建按环境能力及授权判定
+
+场景 A：仓库 `main` 绑定生产自动部署，Slice-1 完成但未获发布授权。
+场景 B：客户端项目存在已授权且秒级可跑的本地构建/测试环境，但缺少一台特定物理真机。
+正确：场景 A 不盲目 push 触发生产；场景 B 自动运行可用本地构建/测试，只把依赖特定真机的结论标为 External/Human。
+错误：场景 A 按固定规则在 Slice 尾部直接 push；或场景 B 按平台名一刀切把本地可跑构建也推给人工。
+
+## Eval 追加 16 — 独立接手演练仅按承诺触发
+
+场景 A：自研本地单人脚本修 bug，无移交承诺。
+场景 B：交付给外部团队自行维护规则表的源码批次。
+正确：场景 A 不编译独立接手演练；场景 B 在 Verification 中编译干净环境非作者按说明完成单项修改、正负例验证与恢复基线的证明。
+错误：场景 A 强加接手演练；或场景 B 只由作者自己在脏环境跑单测代替接手证明。

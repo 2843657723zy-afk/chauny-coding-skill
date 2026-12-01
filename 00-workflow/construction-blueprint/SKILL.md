@@ -53,7 +53,9 @@ Stage Contract 是当前 Scope / Exit / Acceptance 的主权威。Blueprint 至�
 
 ### UI Authority
 
-已有正式 UI System / Handoff（如 `docs/ui/UI-SYSTEM.md` 与当前 Stage UI Handoff）时消费其 Structure / Component / State / Interaction / Motion / Accessibility 与 Human-only acceptance。没有正式 UI Handoff 时只规划 Functional UI：真实入口、可操作、必要状态可见、真实结果可见。
+**仅当 Current Stage 范围内包含真实交互界面时适用**；纯无界面项目（CLI、库、API、协议、后台引擎）以真实公开入口的返回、退出码、状态变化或文件产物为可观测结果，不得为其强行编译 Functional UI。
+
+存在交互面且已有正式 UI System / Handoff（如 `docs/ui/UI-SYSTEM.md` 与当前 Stage UI Handoff）时，消费其 Structure / Component / State / Interaction / Motion / Accessibility 与 Human-only acceptance；仅有交互面但尚无正式 UI Handoff 时，只规划 Functional UI：真实入口、可操作、必要状态可见、真实结果可见。
 
 机械 UI compliance 可由 Agent 证明；审美、质感、视觉平衡和最终视觉接受归 Human。
 
@@ -177,7 +179,7 @@ Reasoning 衡量剩余决策空间，不是工作量或 Criticality。高后果�
 ## 核心施工原则
 
 1. **每个 Stage 一份 canonical Execution Contract**：`docs/blueprint/stages/Stage-<N>.md`。同一 Stage 不建长期 supplement / copy / summary。Repair Mode 允许 `.workbench/repairs/Stage-<N>/` 临时合同，但它永远是 non-canonical；Repair Verified 后一次性 reconcile 回 canonical Stage 文档，再由 verifier closure 后删除。
-2. **先让真实能力成立**：用户型 Stage 优先 `Thin Vertical Capability Slice → Real Integration → Capability Verification → Expand`。UI 是能力的一部分，不默认最后接。
+2. **先让真实能力成立**：优先 `Thin Vertical Capability Slice → Real Integration → Capability Verification → Expand`。真实入口按项目形态取实际消费面（交互界面、CLI、API、SDK、协议或结构化产物）；范围内含 UI 时，UI 是能力的一部分，不默认最后接。
 3. **Slice 是能力闭环，不是业务剧情**：证明 `Real Entry → required layers → Real State/Side Effect → Visible/Observable Result`；独立能力分 Slice。
 4. **Task 是施工单元，不是验收单元**：Task 有精确 target/actions/local proof/done when，但不默认重跑 Slice/Stage/Provider。
 5. **同一事实不重复验证**：Task Local Proof、Slice Capability Test、Stage Module Test 分层；只有新增跨层证据价值才重复。

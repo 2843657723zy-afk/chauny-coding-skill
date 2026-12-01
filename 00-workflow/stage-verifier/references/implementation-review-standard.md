@@ -239,3 +239,7 @@ Why New Valid: Yes | No
 好测试：
 
 - proof of behavior / state / contract。
+
+### Handover Modifiability（仅承诺源码移交、跨团队接管或开源贡献者自助维护时触发）
+
+基于 `Change Locality Test`，检查随候选制品提供的结构与维护说明是否足以让**非作者 / 隔离新上下文**在受支持干净环境中完成：定位入口与权威 → 仅在约定可改边界内执行一项受支持修改 → 跑通正负例验证 → 恢复交付基线。若改动被迫穿透受保护核心或隐含依赖作者私有环境/未交付脚本，则构成 `Maintainability FAIL`。无接手承诺的项目跳过本项。

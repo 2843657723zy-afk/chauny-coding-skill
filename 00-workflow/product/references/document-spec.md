@@ -34,20 +34,31 @@ docs/product/Product-Atoms.md
 
 ### 1. Product Core
 
-必须写 `Audience: Self-use | External`。
+写明 `Audience: Self-use | External`，并用一句话说明实际使用方与交换义务（如本人自用、内部团队使用、非商业开源、开放市场付费产品、或具名客户定制交付）。
 
-- `Self-use`：只供用户本人使用，不获客、不收费、不对外发布。
-- `External`：面向他人使用、发布或收费。
+- `Self-use`：只供本人/单主体内部使用，不对外发布或收费。
+- `External`：面向外部使用者、开源社区、付费市场或具名客户。
 
-Audience 决定 §5–6 与商业 / 市场推理是否展开。
+是否展开 §5–6 由真实交换义务与市场决策触发，不按 `External` 字面机械展开。
+
+### 2. Users & Outcomes（多参与方按事实展开）
+
+单人项目写清本人结果即可。当使用人、口径/术语确认人、发布/签收方、源码或运维接手方分属不同主体时，在 §2 明确各自目标与裁决权，避免把不同责任混成“用户”。
 
 ### 5–6. Business Model / Market & Competitive Reality
 
-`Audience: Self-use` 时两节只写 `Not Applicable — Self-use`。Audience 改为 `External` 后，必须补齐两节才能再次 Handoff。
+- `Self-use`、内部无交易工具或非商业开源：不适用项标 `Not Applicable — <原因>`，不做无效商业/获客推演；若仍有约定的反馈窗口、维护承诺或分阶段发布预期，记入 §9 / §12。
+- 具名委托/合同项目：§5 记录真实采购与交付承诺（分批成果预期、反馈窗口起算与时限口径、支持/成本边界），§6 仅记录客户既有流程/替代方案与影响判断的外部限制，不强造开放市场 TAM。
+- 开放市场付费产品：完整覆盖商业闭环与市场现实。
+- 当受众或交换义务发生变化时，补齐新触发的章节后再 Handoff。
 
 ### 9. Current Minimum Complete Outcome
 
-包括：Outcome、Primary Actors、Core Journey、Must-Have Capabilities、Current Requirements、Required Product Rules / Failure Semantics、Visible Result、Completion Boundary、Explicitly Not Current，以及需要时的 Product Priority / Relationships。
+包括：Outcome、Primary Actors、Core Journey、Must-Have Capabilities、Current Requirements、Required Product Rules / Failure Semantics、Visible Result、Completion Boundary（含当前成果适用用途，如样板核验 vs 正式生产，以及若存在接手承诺时的可维护意图）、Explicitly Not Current，以及需要时的 Product Priority / Relationships。
+
+### 12. Product Acceptance Intent
+
+写清可观察的接受条件；若存在独立接手（如源码移交、跨团队维护或贡献者自助修改）或外部环境/签收要求，在此声明可判定的接受意图（不在此定义机器 schema 或运维操作步骤）。
 
 ### 10. Candidate Requirements
 

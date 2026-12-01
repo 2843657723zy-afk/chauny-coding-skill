@@ -16,6 +16,8 @@
 
 事件名与错误码各有一个全项目模式并作为唯一权威；注册表 / 契约必须一致。例外必须显式由 Architecture 裁决，不能两套模式并存。
 
+**三层解耦（当语义跨边界或存在精确术语/格式消费面时触发）**：明确区分 **语义权威**（概念含义、单位与来源）→ **机器契约**（程序/存储/协议使用的稳定标识符与类型）→ **表现投影**（UI 本地化标签、报表列名、诊断文本或约定标点）。同一事实只在唯一注册源维护一次；仅对契约明确要求逐字符、编码或标点一致的消费面做精确断言，自由文案与标签调整不得破坏底层机器键兼容。
+
 ## 2. Repository & Module Boundaries
 
 必须明确 Domain / Feature / Module responsibility、dependency direction、public/internal boundary、cross-module import、owned state / rules / lifecycle，以及 generated / migration / schema / config / test 归属。
@@ -104,7 +106,7 @@ function length、nesting depth、parameter count、cyclomatic complexity 等数
 
 统一 validation / auth / permission / business / system 分类、stable error code、internal exception 与 user-facing message 分离、retryable semantics、correlation、sensitive redaction。原始内部异常不得直接返回用户。
 
-**错误码与用户文案所有权**：错误码是服务端唯一拥有的对外契约，客户端逻辑只依赖错误码；用户文案由各客户端表现层拥有，并集中成唯一“错误码 → 文案”映射，不在业务代码散落硬编码。服务端 message 只作未知码 / 非 App 渠道 / 调试兜底。改文案不改变 code 语义；新增错误路径同步登记 code 与各端文案；客户端遇到未知 code 应显式上报。
+**错误码与表现文案所有权**：稳定错误码由实际接口、领域引擎或公共规范的权威层唯一拥有，程序调用方只依赖错误码与结构化诊断；面向人的提示文案由对应表现层或约定输出渠道集中映射（Web/客户端由 UI 表现层拥有，CLI/协议/离线引擎由约定诊断投影层从唯一注册表映射），不在业务逻辑散落硬编码。改自由提示文案不改变错误码语义；新增错误路径同步登记错误码与适用投影；遇到未知码应显式上报。
 
 ## 14. Security
 
@@ -131,6 +133,8 @@ function length、nesting depth、parameter count、cyclomatic complexity 等数
 ## 19. Documentation
 
 架构事实变化时同步受影响的 ARCHITECTURE、TECH_STACK、PROJECT_STRUCTURE、ENGINEERING_STANDARDS、EXTERNAL_SERVICES、OBSERVABILITY、DECISIONS、ROADMAP / Stage Contract。普通代码改动不要求更新架构文档。
+
+**独立接手说明（仅承诺源码移交、跨团队运维接管或开源贡献者自助维护时触发）**：在项目既有结构文档或维护说明中标明受保护核心边界、允许扩展/修改的插槽与映射入口、受支持环境与依赖锁，以及最短的启动、修改、正负例复验与回退基线步骤。关键算法/规则注释只记录意图、单位、边界与权威来源引用，不复述代码。
 
 ## 审查原则
 
