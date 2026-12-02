@@ -59,9 +59,9 @@ Audits working-tree changes vs `HEAD` (including untracked files), `--staged` ch
 - **Rule 18 (TODO / Placeholder Delivery)**: scans added lines in non-doc, non-test code files (pass `--include-tests` to include tests) for `TODO`, `FIXME`, `TBD`, `XXX`, `NotImplementedError`, and stub markers (`ERROR`).
 - **Rule 28 (Ghost Implementation & Deleted Symbols)**: scans added lines for `SUPERSEDED`, `LEGACY_FALLBACK`, `@deprecated`, `DEPRECATED`, superseded Chinese markers, and `>= 5`-line commented-out code blocks; checks tracked repo files for leftover references to `--deleted-symbols` (`ERROR`).
 - **Rule 27 (Symptom-Masking Config Tweaks)**: flags hunks that increase numeric `timeout`/`retries`/`backoff`/`sleep`/`delay` values with no accompanying logic changes (`WARN`).
-- **Rule 45 (Verification Tampering)**: warns (`WARN`) when code/test diffs add `.skip(`, `@pytest.mark.skip`/`xfail`, `@unittest.skip`, `@ts-ignore`, `# type: ignore`, `# noqa`, or `eslint-disable`.
-- **Rule 48 (Staged Temp/Junk Hygiene)**: flags (`ERROR`) staged temporary/junk files (`.tmp`, `.bak`, `.orig`, `.swp`, `.DS_Store`) under `--staged`.
-- **Rule 49 (Unsafe Dependency/Env Bypass)**: flags (`ERROR`) added `--no-verify`, `--legacy-peer-deps`, or `--break-system-packages` flags in non-doc diffs.
+- **Rule 24 (Verification Tampering)**: warns (`WARN`) when code/test diffs add `.skip(`, `@pytest.mark.skip`/`xfail`, `@unittest.skip`, `@ts-ignore`, `# type: ignore`, `# noqa`, or `eslint-disable`.
+- **Rule 46 (Staged Temp/Junk Hygiene)**: flags (`ERROR`) staged temporary/junk files (`.tmp`, `.bak`, `.orig`, `.swp`, `.DS_Store`) under `--staged`.
+- **Rule 47 (Unsafe Dependency/Env Bypass)**: flags (`ERROR`) added `--no-verify`, `--legacy-peer-deps`, or `--break-system-packages` flags in non-doc diffs.
 
 ```sh
 # Audit working tree against HEAD with scope and deleted-symbol checks
@@ -87,7 +87,7 @@ Audits a completion or checkpoint markdown report against Rules 24 & 34:
 - Flags vague unverified claims (`应该没问题`, `大概率修复`, `理论上通过`, `looks good`, `should work`, `probably fixed`, or `tested locally` without command/evidence) (`ERROR`).
 - Checks for explicit use of the 5 canonical verification states (`Verified`, `Failed`, `Not Run`, `Environment Blocked`, `Inferred`) (`WARN` if absent).
 - Flags contradictory reports claiming overall `PASS` / `Done` / `完成` alongside `Failed` or unresolved `ERROR` entries without `Paused` / `Blocked` status (`ERROR`).
-- **Rule 46 (Masked / Empty-Run Verification)**: flags reports marking `0 passed`, `collected 0 items`, `No tests found`, `Ran 0 tests`, or `|| true` commands as `Verified`/`PASS` (`ERROR`).
+- **Rule 24 (Masked / Empty-Run Verification)**: flags reports marking `0 passed`, `collected 0 items`, `No tests found`, `Ran 0 tests`, or `|| true` commands as `Verified`/`PASS` (`ERROR`).
 
 ```sh
 # From a report file

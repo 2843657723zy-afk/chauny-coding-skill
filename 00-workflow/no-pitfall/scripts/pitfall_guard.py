@@ -104,7 +104,7 @@ RE_CONFIG_NUMERIC_CALL = re.compile(
     r"""(?i)\b(?:time\.)?(sleep|delay|backoff|timeout)\s*\(\s*(\d+(?:\.\d+)?)\s*\)"""
 )
 
-# Verification tampering / lint suppression patterns (Rule 45)
+# Verification tampering / lint suppression patterns (Rule 24)
 RE_VERIFICATION_TAMPER = re.compile(
     r"(?:\b(?:test|it|describe)\.skip\s*\(|"
     r"@pytest\.mark\.(?:skip|xfail)\b|"
@@ -115,16 +115,16 @@ RE_VERIFICATION_TAMPER = re.compile(
     r"\beslint-disable(?:-next-line|-line)?\b)"
 )
 
-# Unsafe dependency / environment bypass flags (Rule 49)
+# Unsafe dependency / environment bypass flags (Rule 47)
 RE_UNSAFE_BYPASS_FLAG = re.compile(
     r"(?:--no-verify\b|--legacy-peer-deps\b|--break-system-packages\b)"
 )
 
-# Staged temp/junk file patterns (Rule 48)
+# Staged temp/junk file patterns (Rule 46)
 TEMP_JUNK_BASENAMES = frozenset({".DS_Store", "Thumbs.db"})
 TEMP_JUNK_SUFFIXES = (".tmp", ".bak", ".orig", ".swp", ".swo")
 
-# Empty-run / masked command patterns in evidence reports (Rule 46)
+# Empty-run / masked command patterns in evidence reports (Rule 24)
 RE_EMPTY_OR_MASKED_RUN = re.compile(
     r"(?i)(?:\b0\s+passed\b|\bcollected\s+0\s+items\b|\bno\s+tests?\s+(?:found|ran|collected)\b|"
     r"\bran\s+0\s+tests?\b|\|\|\s*true\b)"
@@ -915,13 +915,13 @@ def cmd_diff_audit(args: argparse.Namespace) -> Tuple[List[Finding], Dict[str, o
         test_file = is_test_file(fd.path)
         check_todo = (not doc_file) and (args.include_tests or not test_file)
 
-        # Rule 48: Staged temp/junk files
+        # Rule 46: Staged temp/junk files
         if args.staged:
             base_name = PurePosixPath(fd.path).name
             if base_name in TEMP_JUNK_BASENAMES or base_name.endswith(TEMP_JUNK_SUFFIXES):
                 findings.append(
                     Finding(
-                        rule="Rule 48",
+                        rule="Rule 46",
                         code="TEMP_JUNK_STAGED",
                         severity="ERROR",
                         file=fd.path,
@@ -985,11 +985,11 @@ def cmd_diff_audit(args: argparse.Namespace) -> Tuple[List[Finding], Dict[str, o
                         )
                     )
 
-                # Rule 45: Verification tampering / lint suppression in code/test diffs
+                # Rule 24: Verification tampering / lint suppression in code/test diffs
                 if not doc_file and RE_VERIFICATION_TAMPER.search(text):
                     findings.append(
                         Finding(
-                            rule="Rule 45",
+                            rule="Rule 24",
                             code="VERIFICATION_TAMPERING",
                             severity="WARN",
                             file=fd.path,
@@ -1002,11 +1002,11 @@ def cmd_diff_audit(args: argparse.Namespace) -> Tuple[List[Finding], Dict[str, o
                         )
                     )
 
-                # Rule 49: Unsafe dependency / git hook bypass flags in non-doc diffs
+                # Rule 47: Unsafe dependency / git hook bypass flags in non-doc diffs
                 if not doc_file and RE_UNSAFE_BYPASS_FLAG.search(text):
                     findings.append(
                         Finding(
-                            rule="Rule 49",
+                            rule="Rule 47",
                             code="UNSAFE_ENV_BYPASS_FLAG",
                             severity="ERROR",
                             file=fd.path,
@@ -1110,12 +1110,12 @@ def cmd_evidence_check(args: argparse.Namespace) -> Tuple[List[Finding], Dict[st
                 )
             )
 
-        # Rule 46: Empty test run or masked command failure claimed as verification
+        # Rule 24: Empty test run or masked command failure claimed as verification
         m_masked = RE_EMPTY_OR_MASKED_RUN.search(raw_line)
         if m_masked and re.search(r"\bVerified\b|\bPASS\b|通过", raw_line, re.IGNORECASE):
             findings.append(
                 Finding(
-                    rule="Rule 46",
+                    rule="Rule 24",
                     code="MASKED_OR_EMPTY_VERIFICATION",
                     severity="ERROR",
                     file=source_label,

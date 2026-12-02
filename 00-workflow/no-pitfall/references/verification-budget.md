@@ -29,7 +29,7 @@
 ## 证据边界与候选身份
 
 - **候选身份绑定（MUST）**：每条有效证据须绑定对应候选身份（commit SHA / 构建标识 / 规则版本），不可拿旧版本的绿灯冒充新改动已验证。
-- **真实边界与标尺诚实（MUST）**：Mock / fake / stub 只证明对应局部逻辑（#17）；执行验证不得改弱断言或放宽检查（#45），不得吞掉非零退出码或把 `0 passed` 空跑绿灯记为 `Verified`（#46）；子代理汇报须独立抽检真实 diff 与输出后再入账（#47）。
+- **真实边界与标尺诚实（MUST）**：Mock / fake / stub 只证明对应局部逻辑（#17）；执行验证不得改弱断言或放宽检查，不得吞掉非零退出码或把 `0 passed` 空跑绿灯记为 `Verified`（#24）；子代理汇报须独立抽检真实 diff 与输出后再入账（#45）。
 - **机械自检（SHOULD）**：交付或 checkpoint 前可运行 `python3 <SKILL_DIR>/scripts/pitfall_guard.py evidence-check --file <report.md>`，自动排查口头模糊宣称与 `PASS` + `Failed` 自相矛盾。
 
 ## Live Uncertainty Gate

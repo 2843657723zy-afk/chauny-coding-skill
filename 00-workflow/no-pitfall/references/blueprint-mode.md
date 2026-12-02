@@ -13,7 +13,7 @@ Product Definition（`Atom-n` / `Requirement-n`）与 Architecture（`Decision-n
 施工 Agent **MUST** 消费 Execution Contract 中声明的以下三项约束：
 
 1. **Reasoning 上限**：按合同声明的 `Reasoning: Low | Medium` 执行；若在该档位下不足以确定正确实现，**MUST** 标记 `BLOCKED` 并回 `construction-blueprint` 补齐规划，**MUST NOT** 自行升档至 `High` 硬猜施工。
-2. **Delegation 边界**：默认在 Root 执行；仅当合同明确声明 `Delegation` 时才派发子代理，子代理 **MUST NOT** 递归派发，且必须遵守第 47 条写边界隔离与独立抽检。
+2. **Delegation 边界**：默认在 Root 执行；仅当合同明确声明 `Delegation` 时才派发子代理，子代理 **MUST NOT** 递归派发，且必须遵守第 45 条写边界隔离与独立抽检。
 3. **Parallel Work 与写边界**：读取合同的 `Parallel Work Recommendation` 与 `Write Surface`；并行分支须保持文件/worktree 写边界互不重叠，各自完成独立 proof 与 commit boundary。
 
 ## Task Loop（V0）
@@ -27,7 +27,7 @@ Product Definition（`Atom-n` / `Requirement-n`）与 Architecture（`Decision-n
 5. 保存绑定候选身份的真实证据：`Verified | Failed | Not Run | Environment Blocked | Inferred`；新增代码时同时交付实际 `Reused / New / Why New`。
 6. 满足 Task Exit 后更新依赖图与 Ready Work；授权仍有效时继续，不默认返回用户。
 
-验证失败先定位当前改动、环境或既有问题，不通过扩大 Scope、篡改测试（#45）或无界重试（#22）推进。
+验证失败先定位当前改动、环境或既有问题，不通过扩大 Scope、篡改测试（#24）或无界重试（#22）推进。
 
 ## Repair Execution Mode
 
@@ -41,7 +41,7 @@ Product Definition（`Atom-n` / `Requirement-n`）与 Architecture（`Decision-n
 
 证明一个真实能力路径已经连接成立；按实际变化验证 real UI/client、persistence、API/service、sandbox provider、migration、permission 或 Operational Obligation evidence，避免 mock 冒充真实边界（#17）。
 
-Task 完成默认只做本地选择性提交（#48），不自动触发或等待远程 CI；向共享远端推送属于显式边界动作——须先确认目标不是受保护合并分支、仓库存在受权远端且推送不会绕过发布授权触发自动部署或对外曝光；满足条件时再在 Slice 收口推送到明确功能/审核分支。
+Task 完成默认只做本地选择性提交（#46），不自动触发或等待远程 CI；向共享远端推送属于显式边界动作——须先确认目标不是受保护合并分支、仓库存在受权远端且推送不会绕过发布授权触发自动部署或对外曝光；满足条件时再在 Slice 收口推送到明确功能/审核分支。
 
 ## Stage Gate（V2）与 Release Gate
 
