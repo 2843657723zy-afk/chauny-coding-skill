@@ -36,7 +36,7 @@ description: 施工与日常仓库工作的行为底线。以用户当前明确�
   Execution Horizon: TASK | SLICE | STAGE | CONTINUOUS
   Stop / Pause Boundary:
   ```
-- **SHOULD** 运行 `python3 scripts/pitfall_guard.py preflight --repo .` 核验脏工作树（#9）、受保护分支（#14/#48）与契约文件可用性（#1/#19）。
+- **SHOULD** 在项目根目录运行 `python3 <SKILL_DIR>/scripts/pitfall_guard.py preflight --repo .` 核验脏工作树（#9）、受保护分支（#14/#48）与契约文件可用性（#1/#19）。
 - 模式分流：存在有效 Execution Contract（或进入 Repair Mode）见 [references/blueprint-mode.md](./references/blueprint-mode.md)；无合同时走 [references/general-work-mode.md](./references/general-work-mode.md)。
 
 ### 2. 单任务根因执行（Single-Task Root-Cause Execute）
@@ -48,7 +48,7 @@ description: 施工与日常仓库工作的行为底线。以用户当前明确�
 - 按 `V0 (Task) / V1 (Slice) / V2 (Stage)` 分层与 Live Uncertainty 预算取证（唯一详细 owner 见 [references/verification-budget.md](./references/verification-budget.md)）；钱与数量、数据库迁移、权限/可见性即时早验。
 - 验收清单第一行 **MUST** 核对系统最基础不变量（#41）；子代理口头汇报 **MUST** 独立抽检真实 diff 与输出后再入账（#47）。
 - 证据状态 **MUST** 绑定候选身份并真实标注为：`Verified | Failed | Not Run | Environment Blocked | Inferred`；Mock 不冒充真实外部边界（#17），Agent 不替 Human / External Authority 宣布主观或不可访问事项通过（#34）。
-- **SHOULD** 在提交/汇报前运行 `scripts/pitfall_guard.py diff-audit` 与 `evidence-check` 拦截越界改动、凭据、TODO/stub、幽灵残留、测试篡改与模糊宣称。
+- **SHOULD** 在提交/汇报前运行 `python3 <SKILL_DIR>/scripts/pitfall_guard.py diff-audit` 与 `evidence-check` 拦截越界改动、凭据、TODO/stub、幽灵残留、测试篡改与模糊宣称。
 
 ### 4. 干净收尾与持续执行判断（Continuity & Clean Exit）
 - 替换/删除后 **MUST** 级联清零旧实现、废弃备注与失效引用（#28）；提交前按路径选择性暂存，禁止无差别 `git add -A`/`.`（#48）。
@@ -93,5 +93,7 @@ description: 施工与日常仓库工作的行为底线。以用户当前明确�
 
 ## 确定性工具与自检（`scripts/`）
 
-- 施工前/中/后机械护栏：`python3 scripts/pitfall_guard.py <preflight|diff-audit|evidence-check>`（用法见 [scripts/README.md](./scripts/README.md)）。
-- Skill 自身回归检查：`python3 scripts/skill_lint.py --skill-dir . --workflow-root ..`（校验 1–N 连续编号、导航同步、断链与 Eval 覆盖）。
+`<SKILL_DIR>` 指本 skill 所在的目录（加载 skill 时给出的 Base directory），不是当前工作的项目目录；脚本命令一律写成 `<SKILL_DIR>/scripts/...` 的完整路径，在项目根目录运行，`--repo .` 指当前项目。
+
+- 施工前/中/后机械护栏：`python3 <SKILL_DIR>/scripts/pitfall_guard.py <preflight|diff-audit|evidence-check>`（用法见 [scripts/README.md](./scripts/README.md)）。
+- Skill 自身回归检查：`python3 <SKILL_DIR>/scripts/skill_lint.py --skill-dir <SKILL_DIR> --workflow-root <SKILL_DIR>/..`（校验 1–N 连续编号、导航同步、断链与 Eval 覆盖）。

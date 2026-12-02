@@ -23,7 +23,7 @@ Product Definition（`Atom-n` / `Requirement-n`）与 Architecture（`Decision-n
 1. 读取 Task、精确落点、`Write Surface`、prerequisites、Preservation / Direct Regression、Operational Obligations（含已触发的错误码注册表/禁内联文案等上游标准）与 V0 Verification。
 2. 检查真实仓库、caller、data/state flow、side effect、tests、generated source、config 与 relevant external boundary。
 3. 只做当前 Task 授权变化，不偷做未来 Scope；新增任何 symbol / type / file / module 前按第 39 条先查现有实现。
-4. 按 [./verification-budget.md](./verification-budget.md) 消除当前 Live Uncertainty，并按需运行 `scripts/pitfall_guard.py diff-audit` 核验范围与安全门禁。
+4. 按 [./verification-budget.md](./verification-budget.md) 消除当前 Live Uncertainty，并按需运行 `python3 <SKILL_DIR>/scripts/pitfall_guard.py diff-audit` 核验范围与安全门禁。
 5. 保存绑定候选身份的真实证据：`Verified | Failed | Not Run | Environment Blocked | Inferred`；新增代码时同时交付实际 `Reused / New / Why New`。
 6. 满足 Task Exit 后更新依赖图与 Ready Work；授权仍有效时继续，不默认返回用户。
 

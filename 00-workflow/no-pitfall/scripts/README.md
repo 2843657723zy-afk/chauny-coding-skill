@@ -7,6 +7,8 @@ Zero-dependency Python 3.9+ standard-library CLI scripts that turn mechanically 
 
 Both scripts require only Python 3.9+ (stdlib) and `git` (for git subcommands in `pitfall_guard.py`).
 
+`<SKILL_DIR>` below is the absolute path of the `no-pitfall` skill directory (the skill's base directory), not the project being worked on. Run `pitfall_guard.py` from the project root so `--repo .` points at that project.
+
 ---
 
 ## Exit Codes
@@ -28,7 +30,7 @@ Both scripts share the same deterministic exit-code contract:
 Checks working-tree hygiene (Rule 9), protected branch safety (`main`, `master`, `develop`, `dev`, `release/*`; Rule 14 / Eval #36), and required contract availability (Rules 1 & 19).
 
 ```sh
-python3 scripts/pitfall_guard.py preflight \
+python3 <SKILL_DIR>/scripts/pitfall_guard.py preflight \
   --repo . \
   --contract docs/stage-contract.md docs/execution-contract.md
 ```
@@ -36,7 +38,7 @@ python3 scripts/pitfall_guard.py preflight \
 Strict mode with JSON output (escalates protected branch and uncommitted-change warnings to exit code `1`):
 
 ```sh
-python3 scripts/pitfall_guard.py preflight \
+python3 <SKILL_DIR>/scripts/pitfall_guard.py preflight \
   --repo . \
   --contract docs/stage-contract.md \
   --strict --json
@@ -45,7 +47,7 @@ python3 scripts/pitfall_guard.py preflight \
 If explicitly authorized to work on a protected branch:
 
 ```sh
-python3 scripts/pitfall_guard.py preflight --repo . --allow-protected-branch
+python3 <SKILL_DIR>/scripts/pitfall_guard.py preflight --repo . --allow-protected-branch
 ```
 
 ### `diff-audit`
@@ -63,16 +65,16 @@ Audits working-tree changes vs `HEAD` (including untracked files), `--staged` ch
 
 ```sh
 # Audit working tree against HEAD with scope and deleted-symbol checks
-python3 scripts/pitfall_guard.py diff-audit \
+python3 <SKILL_DIR>/scripts/pitfall_guard.py diff-audit \
   --repo . \
   --allowed-paths "src/**,tests/**" \
   --deleted-symbols "legacy_parser,OLD_FEATURE_FLAG"
 
 # Audit staged changes only (JSON)
-python3 scripts/pitfall_guard.py diff-audit --repo . --staged --json
+python3 <SKILL_DIR>/scripts/pitfall_guard.py diff-audit --repo . --staged --json
 
 # Audit feature branch against base ref, including test files in TODO checks
-python3 scripts/pitfall_guard.py diff-audit \
+python3 <SKILL_DIR>/scripts/pitfall_guard.py diff-audit \
   --repo . \
   --base main \
   --include-tests
@@ -89,10 +91,10 @@ Audits a completion or checkpoint markdown report against Rules 24 & 34:
 
 ```sh
 # From a report file
-python3 scripts/pitfall_guard.py evidence-check --file checkpoint-report.md
+python3 <SKILL_DIR>/scripts/pitfall_guard.py evidence-check --file checkpoint-report.md
 
 # From stdin
-cat checkpoint-report.md | python3 scripts/pitfall_guard.py evidence-check --file - --json
+cat checkpoint-report.md | python3 <SKILL_DIR>/scripts/pitfall_guard.py evidence-check --file - --json
 ```
 
 ---
@@ -109,12 +111,12 @@ Audits a workflow skill directory for internal consistency and prints eval/conte
 6. **Context Bloat & Negative-Framing Telemetry**: reports per-file and total lines, bytes, CJK-aware token estimates, and counts of negative imperatives (`不得|不要|不能|禁止|严禁|不许|切忌|切勿`).
 
 ```sh
-python3 scripts/skill_lint.py \
+python3 <SKILL_DIR>/scripts/skill_lint.py \
   --skill-dir path/to/workflow/no-pitfall \
   --workflow-root path/to/workflow
 
 # Machine-readable JSON output
-python3 scripts/skill_lint.py \
+python3 <SKILL_DIR>/scripts/skill_lint.py \
   --skill-dir path/to/workflow/no-pitfall \
   --workflow-root path/to/workflow \
   --json
