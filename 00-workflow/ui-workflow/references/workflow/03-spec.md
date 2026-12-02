@@ -132,6 +132,7 @@ Full Spec 内必须嵌入唯一同源 JSON Manifest（供 `spec-lint.py`、`drif
   "visual": {
     "spacing": [0, 4, 8, 12, 16, 24, 32, 48],
     "radius": [0, 6, 8, 12, 999],
+    "radius_squircle": [8, 11, 17],
     "control_height": [28, 32, 40]
   },
   "budgets": {
@@ -154,6 +155,8 @@ Full Spec 内必须嵌入唯一同源 JSON Manifest（供 `spec-lint.py`、`drif
 ```
 <!-- MANIFEST_END -->
 ```
+
+> 可选字段 `visual.radius_squircle` 用于独立声明 `@supports (corner-shape: squircle)` 下的 `1.35×–1.5×` 光学补偿圆角，与常规 `visual.radius` 分别计入 `max_distinct_non_pill_radius` 预算，避免触发圆角预算冲突。
 
 ## 5. Page Spec 与 Patch Spec
 

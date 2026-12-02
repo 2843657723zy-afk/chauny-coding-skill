@@ -4,16 +4,20 @@
 Zero third-party dependencies. Backward-compatible with basic px scale checks,
 and supports full manifest-driven governance:
   - spacing / radius px (+ optional utility class) scale & distinct radius budget
+    (with independent optional visual.radius_squircle support & --tailwind-version 3|4)
+  - CSS/JS comment stripping so comments & non-color anchors (#add/#bad/#cafe) do not false-positive
   - raw color escape outside token/primitive files
-  - border / box-shadow / font-size entropy budgets + zero-offset glow detection
-  - page-layer Visual Quintuple ban outside --primitive-paths (with /* ui-exception: */ escape)
-  - selection rule-block fingerprinting (<= max_selection_grammars) + selection font-weight reflow
-  - transition: all detection
+  - border / box-shadow / font-size entropy budgets + zero-offset glow detection (incl. camelCase & multiline)
+  - page-layer Visual Quintuple ban outside --primitive-paths (border, radius, shadow, background, selection;
+    including multiline JSX className aggregation and /* ui-exception: */ escape)
+  - nested CSS/SCSS rule-block parsing (@media, &.active) for selection fingerprinting & reflow
+  - transition: all & Tailwind transition-all detection
 
 Usage:
   python3 -I drift-audit.py <path...> [--manifest UI-DESIGN-SPEC.md] [--primitive-paths dir1,dir2]
                             [--spacing 0,4,8,12,16,24,32,48] [--radius 0,6,8,12,999]
-                            [--max-distinct-radius 4] [--scan-utilities] [--check-entropy]
+                            [--max-distinct-radius 4] [--tailwind-version 4]
+                            [--scan-utilities] [--check-entropy]
 """
 from __future__ import annotations
 
@@ -26,24 +30,37 @@ from collections import defaultdict
 from pathlib import Path
 
 SPACING_PROPS = r"(?:gap|row-gap|column-gap|padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|rowGap|columnGap|padding[A-Z][a-z]+|margin[A-Z][a-z]+)"
-RADIUS_PROPS = r"(?:border-radius|border-[a-z]+-[a-z]+-radius|borderRadius)"
-DECL = re.compile(r"(?P<prop>" + SPACING_PROPS + "|" + RADIUS_PROPS + r")\s*:\s*(?P<val>[^;}\n]+)")
+RADIUS_PROPS = r"(?:border-radius|border-(?:top|bottom)-(?:left|right)-radius|borderRadius|border(?:Top|Bottom)(?:Left|Right)Radius)"
+DECL_VAL = r"(?:'[^']*'|\"[^\"]*\"|[^;}\n]+)"
+DECL = re.compile(r"(?P<prop>" + SPACING_PROPS + "|" + RADIUS_PROPS + r")\s*:\s*(?P<val>" + DECL_VAL + r")")
 PX = re.compile(r"(?<![\w.-])(-?\d+(?:\.\d+)?)px")
 RADIUS_RE = re.compile(RADIUS_PROPS)
 
-BORDER_DECL = re.compile(r"\bborder(?:-(?:top|right|bottom|left))?\s*:\s*([^;}\n]+)")
-SHADOW_DECL = re.compile(r"\bbox-shadow\s*:\s*([^;}\n]+)")
-FONTSIZE_DECL = re.compile(r"\b(?:font-size|fontSize)\s*:\s*([^;}\n]+)")
-TRANSITION_ALL = re.compile(r"\btransition\s*:\s*[^;}\n]*\ball\b", re.I)
-RAW_COLOR = re.compile(r"(?:#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\s*\([^)]+\))")
-ZERO_GLOW = re.compile(r"(?:^|,)\s*0(?:px)?\s+0(?:px)?\s+([1-9]\d*(?:\.\d+)?)px")
+BORDER_DECL = re.compile(
+    r"\b(?:border(?:-(?:top|right|bottom|left))?|border(?:Top|Right|Bottom|Left))\s*:\s*(" + DECL_VAL + r")"
+)
+SHADOW_DECL = re.compile(r"\b(?:box-shadow|boxShadow)\s*:\s*(" + DECL_VAL + r")")
+BG_DECL = re.compile(r"\b(?:background(?:-color)?|backgroundColor)\s*:\s*(" + DECL_VAL + r")")
+FONTSIZE_DECL = re.compile(r"\b(?:font-size|fontSize)\s*:\s*(" + DECL_VAL + r")")
+TRANSITION_ALL = re.compile(
+    r"\btransition\s*:\s*(?:'[^']*\ball\b[^']*'|\"[^\"]*\ball\b[^\"]*\"|[^;}\n]*\ball\b)",
+    re.I,
+)
+UTIL_TRANSITION_ALL = re.compile(r"(?<![-\w])transition-all\b")
+RAW_COLOR_FN = re.compile(r"\b(?:rgba?|hsla?|oklch|oklab|hwb|color-mix)\s*\([^)]*\)")
+RAW_HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b")
 EXCEPTION_MARK = re.compile(r"ui-exception\s*:", re.I)
+TS_TYPE_VAL = re.compile(
+    r"^(?:string|number|boolean|any|unknown|never|void|undefined|null)"
+    r"(?:\s*\|\s*(?:string|number|boolean|any|unknown|never|void|undefined|null|'[^']*'|\"[^\"]*\"))*$"
+)
+TRIVIAL_BG_VALS = {"transparent", "none", "inherit", "initial", "unset", "currentcolor"}
 
 # Utility-class mappers (optional --scan-utilities)
 UTIL_SPACING = re.compile(
-    r"\b(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y)-(\d+(?:\.\d+)?|\[\d+(?:\.\d+)?px\])\b"
+    r"(?<![-\w])(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y)-(\d+(?:\.\d+)?|\[\d+(?:\.\d+)?px\])(?![-\w])"
 )
-UTIL_RADIUS_NAMED = {
+UTIL_RADIUS_NAMED_V4 = {
     "none": 0.0,
     "xs": 2.0,
     "sm": 4.0,
@@ -55,12 +72,30 @@ UTIL_RADIUS_NAMED = {
     "3xl": 24.0,
     "full": 999.0,
 }
-UTIL_RADIUS = re.compile(r"\brounded(?:-(?:none|xs|sm|md|lg|xl|2xl|3xl|full|\[\d+(?:\.\d+)?px\]))?\b")
-UTIL_QUINTUPLE_BG = re.compile(r"\bbg-(?:\[|[a-z]+-\d{2,3}\b)")
-UTIL_QUINTUPLE_BORDER = re.compile(r"\bborder(?:-(?:0|2|4|8|\[|[a-z]+-\d{2,3}))?\b")
-UTIL_QUINTUPLE_SHADOW = re.compile(r"\bshadow(?:-(?:sm|md|lg|xl|2xl|\[))?\b")
+UTIL_RADIUS_NAMED_V3 = {
+    "none": 0.0,
+    "sm": 2.0,
+    "DEFAULT": 4.0,
+    "md": 6.0,
+    "lg": 8.0,
+    "xl": 12.0,
+    "2xl": 16.0,
+    "3xl": 24.0,
+    "full": 999.0,
+}
+UTIL_RADIUS = re.compile(
+    r"(?<![-\w])rounded(?:-(?:tl|tr|br|bl|ss|se|ee|es|t|r|b|l|s|e))?"
+    r"(?:-(?P<size>none|xs|sm|md|lg|xl|2xl|3xl|full|\[\d+(?:\.\d+)?px\]))?(?![-\w])"
+)
+UTIL_QUINTUPLE_BG = re.compile(r"(?<![-\w])bg-(?:\[|(?:white|black)\b|[a-z]+-\d{2,3}\b)")
+UTIL_QUINTUPLE_BORDER = re.compile(
+    r"(?<![-\w])border(?:-(?:t|r|b|l|x|y|s|e))?(?:-(?:2|4|8|solid|dashed|dotted|\[|[a-z]+-\d{2,3}))?(?![-\w])"
+)
+UTIL_QUINTUPLE_SHADOW = re.compile(r"(?<![-\w])shadow(?:-(?:xs|sm|md|lg|xl|2xl|\[))?(?![-\w])")
+UTIL_QUINTUPLE_SELECTION = re.compile(
+    r"(?<![-\w])(?:aria-selected|aria-current|data-\[(?:state=active|active=true|selected=true)\]):"
+)
 
-CSS_RULE_BLOCK = re.compile(r"([^{}@][^{}]*)\{([^{}]+)\}", re.S)
 SELECTION_SELECTOR = re.compile(
     r"(?:\.active\b|\.selected\b|:checked\b|aria-selected|aria-current|data-selected|data-active|data-state\s*=\s*['\"]?(?:active|on|checked))",
     re.I,
@@ -115,7 +150,309 @@ def is_token_file(filepath: str) -> bool:
 
 
 def normalize_decl_val(val: str) -> str:
-    return re.sub(r"\s+", " ", val.strip().strip("'\"")).lower()
+    return re.sub(r"\s+", " ", val.strip().rstrip(",").strip("'\"")).lower()
+
+
+def is_ts_type_annotation(raw_val: str) -> bool:
+    cleaned = raw_val.strip().rstrip(",;").strip()
+    return bool(TS_TYPE_VAL.match(cleaned))
+
+
+def strip_comments(text: str, ext: str) -> str:
+    """Strip CSS/JS/HTML comments while preserving exact newline positions."""
+    allow_line_comment = ext in (".js", ".ts", ".jsx", ".tsx", ".scss", ".less", ".vue", ".svelte")
+    allow_html_comment = ext in (".vue", ".svelte", ".html")
+    allow_backtick = ext in (".js", ".ts", ".jsx", ".tsx", ".vue", ".svelte")
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_quote: str | None = None
+
+    while i < n:
+        ch = text[i]
+        if in_quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+
+        if ch in ('"', "'") or (allow_backtick and ch == "`"):
+            in_quote = ch
+            out.append(ch)
+            i += 1
+            continue
+
+        # Block comment /* ... */
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            out.append("  ")
+            i += 2
+            while i < n:
+                if text[i] == "*" and i + 1 < n and text[i + 1] == "/":
+                    out.append("  ")
+                    i += 2
+                    break
+                out.append("\n" if text[i] == "\n" else " ")
+                i += 1
+            continue
+
+        # Line comment // ... (skip http:// / https:// / url(//...))
+        if allow_line_comment and ch == "/" and i + 1 < n and text[i + 1] == "/":
+            prev = text[i - 1] if i > 0 else ""
+            if prev not in (":", "("):
+                while i < n and text[i] != "\n":
+                    out.append(" ")
+                    i += 1
+                continue
+
+        # HTML/Vue/Svelte comment <!-- ... -->
+        if allow_html_comment and text.startswith("<!--", i):
+            out.append("    ")
+            i += 4
+            while i < n:
+                if text.startswith("-->", i):
+                    out.append("   ")
+                    i += 3
+                    break
+                out.append("\n" if text[i] == "\n" else " ")
+                i += 1
+            continue
+
+        out.append(ch)
+        i += 1
+
+    return "".join(out)
+
+
+def strip_balanced_functions(raw: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(raw)
+    while i < n:
+        m = re.match(r"[a-zA-Z-]+\(", raw[i:])
+        if m:
+            depth = 1
+            i += len(m.group(0))
+            while i < n and depth > 0:
+                if raw[i] == "(":
+                    depth += 1
+                elif raw[i] == ")":
+                    depth -= 1
+                i += 1
+            out.append(" ")
+        else:
+            out.append(raw[i])
+            i += 1
+    return "".join(out)
+
+
+def split_shadow_layers(raw: str) -> list[str]:
+    layers: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    for ch in raw:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        if ch == "," and depth == 0:
+            part = "".join(buf).strip()
+            if part:
+                layers.append(part)
+            buf = []
+        else:
+            buf.append(ch)
+    part = "".join(buf).strip()
+    if part:
+        layers.append(part)
+    return layers
+
+
+def has_zero_offset_glow(shadow_val: str) -> bool:
+    for layer in split_shadow_layers(shadow_val):
+        if re.search(r"\binset\b", layer, re.I):
+            continue
+        stripped = strip_balanced_functions(layer)
+        stripped = re.sub(r"#[0-9a-fA-F]{3,8}\b", " ", stripped)
+        lengths: list[float] = []
+        for tok in stripped.split():
+            if re.match(r"^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px)?$", tok, re.I):
+                lengths.append(float(re.sub(r"px$", "", tok, flags=re.I)))
+        if len(lengths) >= 3 and lengths[0] == 0.0 and lengths[1] == 0.0 and lengths[2] > 0.0:
+            return True
+    return False
+
+
+def has_raw_color(clean_line: str, ext: str) -> bool:
+    if re.match(r"^\s*--[\w-]+\s*:", clean_line):
+        return False
+    if RAW_COLOR_FN.search(clean_line):
+        return True
+    for m in RAW_HEX.finditer(clean_line):
+        prefix = clean_line[: m.start()]
+        suffix = clean_line[m.end() :]
+        if re.search(r"(?:href|to|xlink:href)\s*=\s*['\"]?$", prefix, re.I):
+            continue
+        if re.search(r"url\(\s*['\"]?$", prefix, re.I):
+            continue
+        if ext in (".css", ".scss", ".less") and ":" not in prefix:
+            if re.match(r"^\s*(?:[{,>+~.\[]|\s+[.#a-zA-Z])", suffix) or not suffix.strip():
+                continue
+        return True
+    return False
+
+
+def extract_class_blocks(clean_content: str) -> list[tuple[int, int, str]]:
+    """Extract single- and multi-line className=... / class=... blocks with line spans."""
+    blocks: list[tuple[int, int, str]] = []
+    n = len(clean_content)
+    for m in re.finditer(r"\b(?:className|class)\s*=\s*", clean_content):
+        i = m.end()
+        if i >= n:
+            continue
+        start_line = clean_content[: m.start()].count("\n") + 1
+        ch = clean_content[i]
+        if ch in ('"', "'"):
+            quote = ch
+            j = i + 1
+            while j < n:
+                if clean_content[j] == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if clean_content[j] == quote:
+                    j += 1
+                    break
+                j += 1
+            end_line = clean_content[:j].count("\n") + 1
+            blocks.append((start_line, end_line, clean_content[i:j]))
+        elif ch == "{":
+            depth = 1
+            j = i + 1
+            in_q: str | None = None
+            while j < n and depth > 0:
+                c = clean_content[j]
+                if in_q:
+                    if c == "\\" and j + 1 < n:
+                        j += 2
+                        continue
+                    if c == in_q:
+                        in_q = None
+                else:
+                    if c in ('"', "'", "`"):
+                        in_q = c
+                    elif c == "{":
+                        depth += 1
+                    elif c == "}":
+                        depth -= 1
+                j += 1
+            end_line = clean_content[:j].count("\n") + 1
+            blocks.append((start_line, end_line, clean_content[i:j]))
+    return blocks
+
+
+def parse_css_rule_blocks(clean_css: str, line_offset: int = 0) -> list[tuple[str, list[tuple[str, int]], int]]:
+    """Parse flat and nested CSS/SCSS/LESS rule blocks (including @media and &.active) using a brace stack."""
+    results: list[tuple[str, list[tuple[str, int]], int]] = []
+    stack: list[tuple[str, int, list[tuple[str, int]]]] = []
+    buf: list[str] = []
+    buf_start_line: int | None = None
+    cur_line = 1
+    in_quote: str | None = None
+    i = 0
+    n = len(clean_css)
+
+    def resolve_selector(header: str) -> str:
+        anc_sels = [item[0] for item in stack if item[0] and not item[0].lstrip().startswith("@")]
+        resolved = ""
+        for part in anc_sels + [header]:
+            part = re.sub(r"\s+", " ", part).strip()
+            if not resolved:
+                resolved = part
+            elif "&" in part:
+                resolved = part.replace("&", resolved)
+            else:
+                resolved = f"{resolved} {part}"
+        return resolved
+
+    while i < n:
+        ch = clean_css[i]
+        if ch == "\n":
+            cur_line += 1
+        if in_quote:
+            buf.append(ch)
+            if ch == "\\" and i + 1 < n:
+                buf.append(clean_css[i + 1])
+                if clean_css[i + 1] == "\n":
+                    cur_line += 1
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+
+        if ch in ('"', "'"):
+            if buf_start_line is None:
+                buf_start_line = cur_line
+            in_quote = ch
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == "{":
+            header = "".join(buf).strip()
+            hline = buf_start_line or cur_line
+            stack.append((header, hline, []))
+            buf = []
+            buf_start_line = None
+            i += 1
+            continue
+
+        if ch == ";":
+            stmt = "".join(buf).strip()
+            if stack and stmt and ":" in stmt:
+                stack[-1][2].append((stmt, (buf_start_line or cur_line) + line_offset))
+            buf = []
+            buf_start_line = None
+            i += 1
+            continue
+
+        if ch == "}":
+            stmt = "".join(buf).strip()
+            if stack and stmt and ":" in stmt:
+                stack[-1][2].append((stmt, (buf_start_line or cur_line) + line_offset))
+            buf = []
+            buf_start_line = None
+            if stack:
+                header, hline, decls = stack.pop()
+                if header and not header.lstrip().startswith("@"):
+                    resolved = resolve_selector(header)
+                    results.append((resolved, decls, hline + line_offset))
+            i += 1
+            continue
+
+        if not ch.isspace() and buf_start_line is None:
+            buf_start_line = cur_line
+        buf.append(ch)
+        i += 1
+
+    return results
+
+
+def iter_css_sections(clean_content: str, ext: str) -> list[tuple[str, int]]:
+    if ext in (".css", ".scss", ".less"):
+        return [(clean_content, 0)]
+    if ext in (".vue", ".svelte"):
+        sections: list[tuple[str, int]] = []
+        for m in re.finditer(r"<style\b[^>]*>(.*?)</style>", clean_content, flags=re.S | re.I):
+            offset = clean_content[: m.start(1)].count("\n")
+            sections.append((m.group(1), offset))
+        return sections
+    return []
 
 
 def main() -> int:
@@ -125,8 +462,14 @@ def main() -> int:
     ap.add_argument("--primitive-paths", default="", help="Comma-separated allowed primitive dirs/files")
     ap.add_argument("--spacing", default=None)
     ap.add_argument("--radius", default=None)
-    ap.add_argument("--ext", default=".css,.scss,.less,.tsx,.jsx,.vue")
+    ap.add_argument("--ext", default=".css,.scss,.less,.tsx,.jsx,.ts,.vue,.svelte")
     ap.add_argument("--max-distinct-radius", type=int, default=None)
+    ap.add_argument(
+        "--tailwind-version",
+        choices=("3", "4"),
+        default="4",
+        help="Tailwind CSS version for utility radius mapping (default: 4; v3 maps rounded-sm=2px)",
+    )
     ap.add_argument("--scan-utilities", action="store_true", help="Scan utility classes for spacing/radius/quintuple")
     ap.add_argument("--check-entropy", action="store_true", help="Enable border/shadow/font/color/selection entropy checks")
     ap.add_argument("--show", type=int, default=3)
@@ -142,16 +485,25 @@ def main() -> int:
         if a.spacing is not None
         else ({float(x) for x in m_visual["spacing"]} if "spacing" in m_visual else parse_scale("0,4,8,12,16,24,32,48"))
     )
-    radius_allowed = (
+    base_radius_allowed = (
         parse_scale(a.radius)
         if a.radius is not None
         else ({float(x) for x in m_visual["radius"]} if "radius" in m_visual else parse_scale("0,6,8,12,999"))
     )
+    squircle_radii = {
+        float(x)
+        for x in (m_visual.get("radius_squircle") or [])
+        if not isinstance(x, bool) and isinstance(x, (int, float))
+    }
+    radius_allowed = set(base_radius_allowed) | squircle_radii
+    squircle_only_radii = squircle_radii - base_radius_allowed
+
     max_distinct_radius = (
         a.max_distinct_radius
         if a.max_distinct_radius is not None
         else int(m_budgets.get("max_distinct_non_pill_radius", 4))
     )
+    util_radius_named = UTIL_RADIUS_NAMED_V3 if a.tailwind_version == "3" else UTIL_RADIUS_NAMED_V4
 
     prim_paths: list[str] = []
     if a.primitive_paths:
@@ -184,19 +536,46 @@ def main() -> int:
     selection_reflows: list[str] = []
 
     for f in iter_files(a.paths, exts):
+        ext = os.path.splitext(f)[1].lower()
         in_prim = is_in_primitives(f, prim_paths)
         tok_file = is_token_file(f)
-        content = Path(f).read_text(encoding="utf-8", errors="ignore")
-        lines = content.splitlines()
+        raw_content = Path(f).read_text(encoding="utf-8", errors="ignore")
+        raw_lines = raw_content.splitlines()
+        clean_content = strip_comments(raw_content, ext)
+        clean_lines = clean_content.splitlines()
 
-        for ln, line in enumerate(lines, 1):
-            prev_line = lines[ln - 2] if ln >= 2 else ""
-            has_exc = bool(EXCEPTION_MARK.search(line) or EXCEPTION_MARK.search(prev_line))
+        reported_ad_hoc_lines: set[int] = set()
+        reported_zero_glow_lines: set[int] = set()
 
-            # 1. CSS spacing / radius px literals
+        def line_has_exc(ln_1based: int) -> bool:
+            cur = raw_lines[ln_1based - 1] if 1 <= ln_1based <= len(raw_lines) else ""
+            prev = raw_lines[ln_1based - 2] if ln_1based >= 2 and ln_1based - 2 < len(raw_lines) else ""
+            return bool(EXCEPTION_MARK.search(cur) or EXCEPTION_MARK.search(prev))
+
+        def span_has_exc(start_ln: int, end_ln: int) -> bool:
+            lo = max(1, start_ln - 1)
+            hi = min(len(raw_lines), end_ln)
+            return any(EXCEPTION_MARK.search(raw_lines[k - 1]) for k in range(lo, hi + 1))
+
+        def record_ad_hoc(ln_1based: int, has_exc: bool) -> None:
+            if ln_1based in reported_ad_hoc_lines:
+                return
+            reported_ad_hoc_lines.add(ln_1based)
+            if has_exc:
+                ad_hoc_exceptions.append(f"{f}:{ln_1based}")
+            else:
+                ad_hoc_violations.append(f"{f}:{ln_1based}")
+
+        for ln, line in enumerate(clean_lines, 1):
+            has_exc = line_has_exc(ln)
+
+            # 1. CSS & camelCase spacing / radius px literals
             for m in DECL.finditer(line):
+                val_raw = m.group("val")
+                if is_ts_type_annotation(val_raw):
+                    continue
                 kind = "radius" if RADIUS_RE.fullmatch(m.group("prop")) else "spacing"
-                for v in PX.findall(m.group("val")):
+                for v in PX.findall(val_raw):
                     total[kind] += 1
                     n = abs(float(v))
                     distinct[kind].add(n)
@@ -213,74 +592,140 @@ def main() -> int:
                     if n not in allowed["spacing"]:
                         off["spacing"][n].append(f"{f}:{ln}")
                 for m in UTIL_RADIUS.finditer(line):
-                    tok = m.group(0)
-                    suffix = tok[len("rounded") :].lstrip("-") or "DEFAULT"
-                    if suffix.startswith("["):
-                        n = float(suffix[1:-3])
+                    size = m.group("size") or "DEFAULT"
+                    if size.startswith("["):
+                        n = float(size[1:-3])
                     else:
-                        n = UTIL_RADIUS_NAMED.get(suffix, None)
+                        n = util_radius_named.get(size, None)
                     if n is not None:
                         total["radius"] += 1
                         distinct["radius"].add(n)
                         if n not in allowed["radius"]:
                             off["radius"][n].append(f"{f}:{ln}")
 
-            # 3. transition: all
-            if entropy_on and TRANSITION_ALL.search(line):
+            # 3. transition: all (CSS, JS camelCase string, & Tailwind transition-all)
+            if entropy_on and (TRANSITION_ALL.search(line) or UTIL_TRANSITION_ALL.search(line)):
                 transition_alls.append(f"{f}:{ln}")
 
             # 4. Entropy checks (border / shadow / font-size / raw colors)
             if entropy_on:
                 for m in BORDER_DECL.finditer(line):
+                    if is_ts_type_annotation(m.group(1)):
+                        continue
                     val = normalize_decl_val(m.group(1))
-                    if val not in ("0", "none", "0px", "inherit", "transparent"):
+                    if val not in ("", "0", "none", "0px", "inherit", "transparent"):
                         borders[val].append(f"{f}:{ln}")
                 for m in SHADOW_DECL.finditer(line):
+                    if is_ts_type_annotation(m.group(1)):
+                        continue
                     val = normalize_decl_val(m.group(1))
-                    if val not in ("none", "0", "inherit"):
+                    if val not in ("", "none", "0", "inherit"):
                         shadows[val].append(f"{f}:{ln}")
-                        if ZERO_GLOW.search(val) and "inset" not in val:
+                        if has_zero_offset_glow(val) and ln not in reported_zero_glow_lines:
+                            reported_zero_glow_lines.add(ln)
                             zero_glows.append(f"{f}:{ln}")
                 for m in FONTSIZE_DECL.finditer(line):
+                    if is_ts_type_annotation(m.group(1)):
+                        continue
                     val = normalize_decl_val(m.group(1))
                     if val and not val.startswith("var("):
                         font_sizes[val].append(f"{f}:{ln}")
                 if not tok_file and not in_prim and not has_exc:
-                    if RAW_COLOR.search(line) and "--" not in line.split(":")[0]:
+                    if has_raw_color(line, ext):
                         raw_colors.append(f"{f}:{ln}")
 
             # 5. Page-layer Visual Quintuple Ban (only when --primitive-paths provided)
             if prim_paths and not in_prim and not tok_file:
-                css_quintuple = bool(
-                    BORDER_DECL.search(line)
-                    or RADIUS_RE.search(line)
-                    or SHADOW_DECL.search(line)
+                has_border_q = any(
+                    not is_ts_type_annotation(m.group(1))
+                    and normalize_decl_val(m.group(1)) not in ("", "0", "none", "0px", "inherit", "transparent")
+                    for m in BORDER_DECL.finditer(line)
                 )
+                has_radius_q = any(
+                    not is_ts_type_annotation(m.group("val"))
+                    for m in DECL.finditer(line)
+                    if RADIUS_RE.fullmatch(m.group("prop"))
+                )
+                has_shadow_q = any(
+                    not is_ts_type_annotation(m.group(1))
+                    and normalize_decl_val(m.group(1)) not in ("", "none", "0", "inherit")
+                    for m in SHADOW_DECL.finditer(line)
+                )
+                has_bg_q = any(
+                    not is_ts_type_annotation(m.group(1))
+                    and normalize_decl_val(m.group(1)) not in ("", *TRIVIAL_BG_VALS)
+                    for m in BG_DECL.finditer(line)
+                )
+                css_quintuple = has_border_q or has_radius_q or has_shadow_q or has_bg_q
                 util_hits = 0
                 if a.scan_utilities:
                     util_hits = sum(
                         1
-                        for rx in (UTIL_QUINTUPLE_BG, UTIL_QUINTUPLE_BORDER, UTIL_RADIUS, UTIL_QUINTUPLE_SHADOW)
+                        for rx in (
+                            UTIL_QUINTUPLE_BG,
+                            UTIL_QUINTUPLE_BORDER,
+                            UTIL_RADIUS,
+                            UTIL_QUINTUPLE_SHADOW,
+                            UTIL_QUINTUPLE_SELECTION,
+                        )
                         if rx.search(line)
                     )
                 if css_quintuple or util_hits >= 2:
-                    if has_exc:
-                        ad_hoc_exceptions.append(f"{f}:{ln}")
-                    else:
-                        ad_hoc_violations.append(f"{f}:{ln}")
+                    record_ad_hoc(ln, has_exc)
 
-        # 6. Selection rule-block fingerprinting (CSS-like files)
-        if entropy_on and os.path.splitext(f)[1] in (".css", ".scss", ".less"):
-            for m in CSS_RULE_BLOCK.finditer(content):
-                sel, body = m.group(1).strip(), m.group(2)
+        # 5b. Multi-line JSX/HTML className/class aggregation to prevent newline bypass
+        if prim_paths and not in_prim and not tok_file and a.scan_utilities:
+            for start_ln, end_ln, block_text in extract_class_blocks(clean_content):
+                if any(ln_i in reported_ad_hoc_lines for ln_i in range(start_ln, end_ln + 1)):
+                    continue
+                util_hits = sum(
+                    1
+                    for rx in (
+                        UTIL_QUINTUPLE_BG,
+                        UTIL_QUINTUPLE_BORDER,
+                        UTIL_RADIUS,
+                        UTIL_QUINTUPLE_SHADOW,
+                        UTIL_QUINTUPLE_SELECTION,
+                    )
+                    if rx.search(block_text)
+                )
+                if util_hits >= 2:
+                    record_ad_hoc(start_ln, span_has_exc(start_ln, end_ln))
+
+        # 6. Nested CSS/SCSS rule-block analysis (selection fingerprinting, reflow, multiline shadow, & page-layer selection ban)
+        for css_chunk, line_offset in iter_css_sections(clean_content, ext):
+            for sel, decls, block_ln in parse_css_rule_blocks(css_chunk, line_offset):
+                # Multi-line box-shadow glow check inside parsed CSS declarations
+                if entropy_on:
+                    for decl_text, d_ln in decls:
+                        if ":" not in decl_text:
+                            continue
+                        d_prop, d_val = decl_text.split(":", 1)
+                        if d_prop.strip().lower() == "box-shadow":
+                            norm_sh = normalize_decl_val(d_val)
+                            if norm_sh not in ("", "none", "0", "inherit") and has_zero_offset_glow(norm_sh):
+                                if d_ln not in reported_zero_glow_lines:
+                                    reported_zero_glow_lines.add(d_ln)
+                                    zero_glows.append(f"{f}:{d_ln}")
+
                 if not SELECTION_SELECTOR.search(sel):
                     continue
+
+                # Page-layer Visual Quintuple: 5th member (selection-state rule outside primitive_paths)
+                if prim_paths and not in_prim and not tok_file and decls:
+                    end_ln = max(d_ln for _, d_ln in decls)
+                    if not any(ln_i in reported_ad_hoc_lines for ln_i in range(block_ln, end_ln + 1)):
+                        record_ad_hoc(block_ln, span_has_exc(block_ln, end_ln))
+
+                if not entropy_on:
+                    continue
+
                 props = set()
                 has_reflow = False
-                for decl_line in body.split(";"):
-                    if ":" not in decl_line:
+                for decl_text, _ in decls:
+                    if ":" not in decl_text:
                         continue
-                    prop = decl_line.split(":", 1)[0].strip().lower()
+                    prop = decl_text.split(":", 1)[0].strip().lower()
                     if prop in (
                         "background",
                         "background-color",
@@ -296,11 +741,9 @@ def main() -> int:
                     if prop in ("font-weight", "border-width", "border-left-width", "border-bottom-width"):
                         has_reflow = True
                 if props:
-                    ln_num = content[: m.start()].count("\n") + 1
-                    selection_fingerprints[tuple(sorted(props))].append(f"{f}:{ln_num} ({sel.splitlines()[-1].strip()[:40]})")
+                    selection_fingerprints[tuple(sorted(props))].append(f"{f}:{block_ln} ({sel[:40]})")
                 if has_reflow:
-                    ln_num = content[: m.start()].count("\n") + 1
-                    selection_reflows.append(f"{f}:{ln_num} ({sel.splitlines()[-1].strip()[:40]})")
+                    selection_reflows.append(f"{f}:{block_ln} ({sel[:40]})")
 
     bad = 0
     for kind in ("spacing", "radius"):
@@ -314,10 +757,15 @@ def main() -> int:
             more = f" …+{len(locs) - a.show}" if len(locs) > a.show else ""
             print(f"  {val:g}px ×{len(locs)}  " + ", ".join(locs[: a.show]) + more)
 
-    non_pill_radii = sorted(r for r in distinct["radius"] if 0 < r < 900)
+    non_pill_radii = sorted(r for r in distinct["radius"] if 0 < r < 900 and r not in squircle_only_radii)
     if len(non_pill_radii) > max_distinct_radius:
         bad += 1
         print(f"[radius-budget] FAIL: {len(non_pill_radii)} distinct non-zero/non-pill radii {non_pill_radii} > max {max_distinct_radius}")
+    if squircle_only_radii:
+        used_squircle = sorted(r for r in distinct["radius"] if r in squircle_only_radii and 0 < r < 900)
+        if len(used_squircle) > max_distinct_radius:
+            bad += 1
+            print(f"[radius-squircle-budget] FAIL: {len(used_squircle)} squircle radii {used_squircle} > max {max_distinct_radius}")
 
     if entropy_on:
         print(

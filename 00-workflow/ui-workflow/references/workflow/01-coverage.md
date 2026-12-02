@@ -26,7 +26,7 @@
 7. **System / Reuse**：token / primitive / component / pattern；Variant/State/Owner 分离；shared vs local；图标/资产/格式化器单一来源。
 8. **Adaptation / Accessibility**：视口/窗口/安全区；键盘/焦点/触控热区；字体缩放/多语言/RTL；对比度下限与系统偏好三降级。
 9. **Implementation Mapping**：UI 元素 → data/view model；state/mutation owner；event → action/command；pending/result/recovery。
-10. **Verification**：真实渲染多态、内容压力、Drift 与阴影裁切机械扫描、Structure 审计、Two-Pass 审校与 Human 视觉签发。
+10. **Verification**：真实渲染多态、内容压力、Drift 与阴影裁切机械扫描、Structure 审计、Three-Pass 审校与 Human 视觉签发。
 
 ## 3. 视觉秩序快速检查
 

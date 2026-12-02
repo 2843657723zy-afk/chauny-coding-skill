@@ -79,9 +79,102 @@ function auditStyleGrammar(options) {
     return active.length === 4 && uniq.length === 1 ? "all:" + uniq[0] : "partial:" + uniq.join("|");
   }
 
+  function splitShadowLayers(raw) {
+    const layers = [];
+    let buf = "";
+    let depth = 0;
+    for (let i = 0; i < raw.length; i += 1) {
+      const ch = raw[i];
+      if (ch === "(") depth += 1;
+      else if (ch === ")") depth = Math.max(0, depth - 1);
+      if (ch === "," && depth === 0) {
+        if (buf.trim()) layers.push(buf.trim());
+        buf = "";
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf.trim()) layers.push(buf.trim());
+    return layers;
+  }
+
+  function stripBalancedFunctions(raw) {
+    let out = "";
+    let i = 0;
+    while (i < raw.length) {
+      const m = raw.slice(i).match(/^[a-zA-Z-]+\(/);
+      if (m) {
+        let depth = 1;
+        i += m[0].length;
+        while (i < raw.length && depth > 0) {
+          if (raw[i] === "(") depth += 1;
+          else if (raw[i] === ")") depth -= 1;
+          i += 1;
+        }
+        out += " ";
+      } else {
+        out += raw[i];
+        i += 1;
+      }
+    }
+    return out;
+  }
+
+  function parseShadowLayers(boxShadow) {
+    if (!boxShadow || boxShadow === "none") return [];
+    const parsed = [];
+    for (const layer of splitShadowLayers(boxShadow)) {
+      const inset = /\binset\b/i.test(layer);
+      const stripped = stripBalancedFunctions(layer)
+        .replace(/#[0-9a-f]{3,8}\b/gi, " ")
+        .replace(/\binset\b/gi, " ");
+      const tokens = stripped.trim().split(/\s+/).filter(Boolean);
+      const lengths = [];
+      for (const tok of tokens) {
+        if (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px)?$/i.test(tok)) {
+          lengths.push(parseFloat(tok));
+        }
+      }
+      if (lengths.length < 2) continue;
+      parsed.push({
+        inset,
+        ox: lengths[0],
+        oy: lengths[1],
+        blur: lengths.length >= 3 ? lengths[2] : 0,
+        spread: lengths.length >= 4 ? lengths[3] : 0,
+      });
+    }
+    return parsed;
+  }
+
   function hasZeroOffsetGlow(boxShadow) {
-    if (!boxShadow || boxShadow === "none") return false;
-    return /(?:^|,)\s*(?!inset)0(?:px)?\s+0(?:px)?\s+[1-9]\d*(?:\.\d+)?px/i.test(boxShadow);
+    const layers = parseShadowLayers(boxShadow);
+    return layers.some((l) => !l.inset && l.ox === 0 && l.oy === 0 && l.blur > 0);
+  }
+
+  function hasRingOffsetDoubleBorder(boxShadow) {
+    const layers = parseShadowLayers(boxShadow);
+    const ringSpreads = new Set();
+    for (const l of layers) {
+      if (!l.inset && l.ox === 0 && l.oy === 0 && l.blur === 0 && l.spread > 0) {
+        ringSpreads.add(Math.round(l.spread * 10) / 10);
+      }
+    }
+    return ringSpreads.size >= 2;
+  }
+
+  function isPureIconSmallCircleButton(el, cs, rect, r) {
+    const maxDim = Math.max(rect.width, rect.height);
+    const minDim = Math.min(rect.width, rect.height);
+    if (maxDim > 36 || Math.abs(rect.width - rect.height) > 4) return false;
+    const isCircular =
+      r >= 900 ||
+      (minDim > 0 && r > 0 && r >= Math.floor(minDim / 2) - 1) ||
+      /^\s*50%\s*$/.test(cs.borderRadius || "");
+    if (!isCircular) return false;
+    const text = (el.textContent || "").trim();
+    const hasGraphic = !!(el.querySelector && el.querySelector("svg, img, i, [data-icon]"));
+    return text.length === 0 || (hasGraphic && text.length <= 2) || text.length === 1;
   }
 
   function isSelectedNode(el) {
@@ -124,7 +217,14 @@ function auditStyleGrammar(options) {
   const selectionMap = new Map();
   const selectionReflows = [];
 
+  const MACRO_LANDMARKS = new Set(["aside", "main", "nav", "header", "footer"]);
+  const allContainerEls = new Set();
+
   for (const el of nodes) {
+    // Skip internal SVG child primitives (keep the <svg> element itself)
+    if (el.parentElement && typeof el.parentElement.closest === "function" && el.parentElement.closest("svg")) {
+      continue;
+    }
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
     const rect = el.getBoundingClientRect();
@@ -136,7 +236,11 @@ function auditStyleGrammar(options) {
     const b = visibleBorder(cs);
     if (b !== "none") borderSet.add(b);
 
-    // Double-border check: element already has visible border AND an outer/offset visible outline
+    const sh = cs.boxShadow && cs.boxShadow !== "none" ? cs.boxShadow : "none";
+    const bgVisible = !isTransparent(cs.backgroundColor);
+
+    // Double-border check: bordered element + outer/offset outline, or Tailwind ring-offset multi-layer shadow
+    let reportedDoubleBorder = false;
     if (b !== "none") {
       const outlineW = parseFloat(cs.outlineWidth) || 0;
       const outlineSt = cs.outlineStyle || "none";
@@ -151,14 +255,24 @@ function auditStyleGrammar(options) {
         const outlineOffset = parseFloat(cs.outlineOffset) || 0;
         const isExactFlushReplace = outlineOffset <= -maxBorderW && Math.abs(outlineW - maxBorderW) < 0.5;
         if (!isExactFlushReplace) {
+          reportedDoubleBorder = true;
           doubleBorderFocus.push({
             node: describeNode(el),
+            kind: "outline",
             border: b,
             outline: Math.round(outlineW * 10) / 10 + "px " + outlineSt + " " + outlineCol,
             outlineOffset,
           });
         }
       }
+    }
+    if (!reportedDoubleBorder && sh !== "none" && (b !== "none" || bgVisible) && hasRingOffsetDoubleBorder(sh)) {
+      doubleBorderFocus.push({
+        node: describeNode(el),
+        kind: "ring-offset",
+        border: b,
+        boxShadow: sh,
+      });
     }
 
     // Track direct flow/sticky children per parent for horizontal sibling overlap detection
@@ -185,7 +299,6 @@ function auditStyleGrammar(options) {
       });
     }
 
-    const sh = cs.boxShadow && cs.boxShadow !== "none" ? cs.boxShadow : "none";
     if (sh !== "none") {
       shadowSet.add(sh);
       if (hasZeroOffsetGlow(sh)) zeroGlows.push(describeNode(el));
@@ -197,11 +310,11 @@ function auditStyleGrammar(options) {
     }
 
     // 1. Container surface clustering
-    const bgVisible = !isTransparent(cs.backgroundColor);
     const tag = (el.tagName || "").toLowerCase();
     const isContainerSized = rect.width >= budgets.minContainerWidth && rect.height >= budgets.minContainerHeight;
     const hasVisualBox = bgVisible || b !== "none" || sh !== "none";
     if (isContainerSized && hasVisualBox) {
+      allContainerEls.add(el);
       const sig = JSON.stringify({
         bg: bgVisible ? cs.backgroundColor : "transparent",
         border: b,
@@ -242,11 +355,15 @@ function auditStyleGrammar(options) {
       bucketKey = "input";
     }
     if (bucketKey) {
-      const h = Math.round(rect.height);
-      controlBuckets[bucketKey].heights.add(h);
-      controlBuckets[bucketKey].radii.add(r);
-      if (controlBuckets[bucketKey].samples.length < budgets.maxSamples) {
-        controlBuckets[bucketKey].samples.push({ node: describeNode(el), height: h, radius: r });
+      if (!(bucketKey === "button" && isPureIconSmallCircleButton(el, cs, rect, r))) {
+        const h = Math.round(rect.height);
+        controlBuckets[bucketKey].heights.add(h);
+        if (r > 0 && r < 900) {
+          controlBuckets[bucketKey].radii.add(r);
+        }
+        if (controlBuckets[bucketKey].samples.length < budgets.maxSamples) {
+          controlBuckets[bucketKey].samples.push({ node: describeNode(el), height: h, radius: r });
+        }
       }
     }
 
@@ -362,12 +479,26 @@ function auditStyleGrammar(options) {
     return rows.filter((row) => row.length >= 2);
   }
 
+  function findOwnedCharts(panelEl) {
+    const charts = findCharts(panelEl);
+    return charts.filter((ch) => {
+      let cur = ch.el === panelEl ? null : ch.el.parentElement;
+      while (cur && cur !== panelEl) {
+        if (allContainerEls.has(cur)) return false;
+        cur = cur.parentElement;
+      }
+      return true;
+    });
+  }
+
   // Sibling containment drift + same-row panel baseline alignment + hanging chart plot detection
   const siblingContainmentDrift = [];
   const siblingRowBaselineDrift = [];
   const chartPlotHanging = [];
   for (const [parent, kids] of containerChildrenByParent.entries()) {
-    const neutral = kids.filter((k) => !k.selected);
+    const neutral = kids.filter(
+      (k) => !k.selected && !MACRO_LANDMARKS.has((k.el.tagName || "").toLowerCase())
+    );
     if (neutral.length >= 2) {
       const sigs = new Set(neutral.map((k) => k.sig));
       if (sigs.size > 1) {
@@ -394,37 +525,40 @@ function auditStyleGrammar(options) {
           })),
         });
       }
+    }
 
-      for (const panel of row) {
-        const charts = findCharts(panel.el);
-        if (charts.length === 0) continue;
-        const innerHeight =
-          panel.rect.height -
-          panel.paddingTop -
-          panel.paddingBottom -
-          panel.borderTopWidth -
-          panel.borderBottomWidth;
-        if (innerHeight <= 0) continue;
-        const panelInnerBottom = panel.rect.bottom - panel.paddingBottom - panel.borderBottomWidth;
-        const maxChartBottom = Math.max(...charts.map((ch) => ch.rect.bottom));
-        const maxChartHeight = Math.max(...charts.map((ch) => ch.rect.height));
-        const effectiveBottom = findEffectiveContentBottom(panel.el, maxChartBottom);
-        const deadVoidPx = Math.round(panelInnerBottom - effectiveBottom);
-        const deadVoidRatio = deadVoidPx / innerHeight;
-        if (
-          deadVoidPx > budgets.maxChartBottomVoidPx &&
-          deadVoidRatio > budgets.maxChartBottomVoidRatio &&
-          maxChartHeight < innerHeight * 0.78
-        ) {
-          chartPlotHanging.push({
-            parent: describeNode(parent),
-            panel: panel.desc,
-            panelHeight: Math.round(panel.rect.height),
-            plotHeight: Math.round(maxChartHeight),
-            deadVoidPx,
-            deadVoidRatio: Math.round(deadVoidRatio * 100) / 100,
-          });
-        }
+    // Decoupled from groupSideBySideRows: detect hanging plots in both single-column and side-by-side chart panels
+    for (const panel of kids) {
+      if (panel.position === "fixed" || panel.position === "absolute") continue;
+      if (MACRO_LANDMARKS.has((panel.el.tagName || "").toLowerCase())) continue;
+      const charts = findOwnedCharts(panel.el);
+      if (charts.length === 0) continue;
+      const innerHeight =
+        panel.rect.height -
+        panel.paddingTop -
+        panel.paddingBottom -
+        panel.borderTopWidth -
+        panel.borderBottomWidth;
+      if (innerHeight <= 0) continue;
+      const panelInnerBottom = panel.rect.bottom - panel.paddingBottom - panel.borderBottomWidth;
+      const maxChartBottom = Math.max(...charts.map((ch) => ch.rect.bottom));
+      const maxChartHeight = Math.max(...charts.map((ch) => ch.rect.height));
+      const effectiveBottom = findEffectiveContentBottom(panel.el, maxChartBottom);
+      const deadVoidPx = Math.round(panelInnerBottom - effectiveBottom);
+      const deadVoidRatio = deadVoidPx / innerHeight;
+      if (
+        deadVoidPx > budgets.maxChartBottomVoidPx &&
+        deadVoidRatio > budgets.maxChartBottomVoidRatio &&
+        maxChartHeight < innerHeight * 0.78
+      ) {
+        chartPlotHanging.push({
+          parent: describeNode(parent),
+          panel: panel.desc,
+          panelHeight: Math.round(panel.rect.height),
+          plotHeight: Math.round(maxChartHeight),
+          deadVoidPx,
+          deadVoidRatio: Math.round(deadVoidRatio * 100) / 100,
+        });
       }
     }
   }
@@ -478,7 +612,7 @@ function auditStyleGrammar(options) {
   }
   if (chartPlotHanging.length > 0) {
     violations.push(
-      `chart-plot-hanging: ${chartPlotHanging.length} side-by-side chart panel(s) leave >${budgets.maxChartBottomVoidPx}px dead bottom void`
+      `chart-plot-hanging: ${chartPlotHanging.length} chart panel(s) leave >${budgets.maxChartBottomVoidPx}px dead bottom void`
     );
   }
   if (siblingOverlap.length > 0) {
@@ -489,7 +623,7 @@ function auditStyleGrammar(options) {
   }
   if (doubleBorderFocus.length > 0) {
     violations.push(
-      `runtime-double-border-focus: ${doubleBorderFocus.length} bordered element(s) also render an outer outline`
+      `runtime-double-border-focus: ${doubleBorderFocus.length} element(s) render an outer outline or ring-offset double border`
     );
   }
   if (radiusSet.size > budgets.maxDistinctRadius) {
