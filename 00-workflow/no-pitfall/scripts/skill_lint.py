@@ -530,6 +530,29 @@ def _discover_sibling_skills(workflow_root: Path) -> Set[str]:
     return skills
 
 
+RE_FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
+RE_EXTERNAL_SKILLS = re.compile(r"^external_skills\s*:\s*\[?([^\]\n]*)\]?\s*$", re.MULTILINE)
+
+
+def _declared_external_skills(skill_dir: Path) -> Set[str]:
+    """Skills declared in SKILL.md frontmatter as installed outside the workflow root.
+
+    Example frontmatter line: ``external_skills: [chauny-align, other-skill]``.
+    """
+    text = (skill_dir / "SKILL.md").read_text(encoding="utf-8", errors="replace")
+    fm = RE_FRONTMATTER.match(text)
+    if not fm:
+        return set()
+    m = RE_EXTERNAL_SKILLS.search(fm.group(1))
+    if not m:
+        return set()
+    return {
+        tok.strip().strip("'\"").lower()
+        for tok in m.group(1).split(",")
+        if tok.strip().strip("'\"")
+    }
+
+
 def check_cross_skill_references(
     skill_dir: Path,
     md_files: Sequence[Path],
@@ -538,6 +561,7 @@ def check_cross_skill_references(
     findings: List[Finding] = []
     self_name = skill_dir.name
     sibling_skills = _discover_sibling_skills(workflow_root) if workflow_root else set()
+    external_skills = _declared_external_skills(skill_dir)
 
     # Build title-case lookup for existing sibling skills (e.g. 'construction-blueprint' -> 'Construction Blueprint')
     title_to_slug: Dict[str, str] = {}
@@ -588,7 +612,7 @@ def check_cross_skill_references(
                     continue
 
                 if workflow_root is not None:
-                    if tok_low in sibling_skills:
+                    if tok_low in sibling_skills or tok_low in external_skills:
                         resolved_refs.add(tok_low)
                     else:
                         dangling_refs.append({"skill": tok_low, "file": rel_src, "line": line_no})
@@ -601,7 +625,8 @@ def check_cross_skill_references(
                                 line=line_no,
                                 message=(
                                     f"Dangling external skill reference '{tok_low}': "
-                                    f"no sibling skill directory found under workflow root."
+                                    f"no sibling skill directory found under workflow root "
+                                    f"and not declared in SKILL.md frontmatter external_skills."
                                 ),
                                 evidence=line.strip()[:100],
                             )
@@ -612,6 +637,7 @@ def check_cross_skill_references(
     meta: Dict[str, object] = {
         "workflow_root_checked": workflow_root is not None,
         "sibling_skills": sorted(sibling_skills),
+        "declared_external_skills": sorted(external_skills),
         "resolved_skill_refs": sorted(resolved_refs),
         "dangling_skill_refs": dangling_refs,
     }

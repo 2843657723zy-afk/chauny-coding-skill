@@ -77,6 +77,7 @@ def create_synthetic_skill(
     extra_skill_body: str = "",
     include_evals: bool = True,
     siblings: Sequence[str] = ("peer-skill",),
+    frontmatter_extra: str = "",
 ) -> Tuple[Path, Path]:
     workflow_root = base_dir / "workflow"
     workflow_root.mkdir(parents=True, exist_ok=True)
@@ -97,7 +98,7 @@ def create_synthetic_skill(
         ]
 
     skill_md = (
-        f"---\nname: {skill_name}\n---\n\n"
+        f"---\nname: {skill_name}\n{frontmatter_extra}---\n\n"
         f"# Sample Guard\n\n"
         f"完整正文见 `references/all-pitfalls.md` 与 `references/guide.md`。\n"
         f"协作路由 → 看 peer-skill。\n\n"
@@ -692,6 +693,23 @@ class TestSkillLint(unittest.TestCase):
             ]
             self.assertEqual(len(dangling), 1)
             self.assertIn("ghost-align", dangling[0]["message"])
+
+    def test_declared_external_skill_ref_resolves(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir, wf_root = create_synthetic_skill(
+                Path(tmp),
+                extra_skill_body="汇报格式 → 看 ghost-align。",
+                frontmatter_extra="external_skills: [ghost-align]\n",
+            )
+            proc = run_cli(
+                SKILL_LINT,
+                ["--skill-dir", str(skill_dir), "--workflow-root", str(wf_root), "--json"],
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout)
+            cross = json.loads(proc.stdout)["telemetry"]["cross_skill"]
+            self.assertEqual(cross["dangling_skill_refs"], [])
+            self.assertIn("ghost-align", cross["resolved_skill_refs"])
+            self.assertEqual(cross["declared_external_skills"], ["ghost-align"])
 
     def test_optional_live_skill_smoke_via_env(self) -> None:
         """Optional read-only smoke test when NO_PITFALL_SKILL_DIR is supplied via env."""

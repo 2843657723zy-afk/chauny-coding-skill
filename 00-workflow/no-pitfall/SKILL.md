@@ -1,6 +1,7 @@
 ---
 name: no-pitfall
 display_name: 不踩坑
+external_skills: [chauny-align]
 description: 施工与日常仓库工作的行为底线。以用户当前明确指令为运行时授权，在 Product / Architecture / Blueprint 权责边界内持续推进合法工作；防止猜测、旁路、Scope 漂移、数据损坏、验证作弊、假完成、旧方案残留、越权合入和错误停机。
 ---
 
@@ -53,12 +54,13 @@ description: 施工与日常仓库工作的行为底线。以用户当前明确�
 - 替换/删除后 **MUST** 级联清零旧实现、废弃备注与失效引用（#28）；提交前按路径选择性暂存，禁止无差别 `git add -A`/`.`（#48）。
 - 当前层级证据充分即停止局部 hardening（#33），回到 `Authorized Objective` 执行 `CONTINUE / ROUTE + CONTINUE / PAUSE / STOP`（唯一详细 owner 见 [references/execution-continuity.md](./references/execution-continuity.md)）。
 - `Autonomy Mode: FULL` 下 `Local Complete ≠ Authorized Objective Complete`；有合法自主路径就继续，内部施工授权与对外发布授权分开核验。
+- 向用户汇报看 `chauny-align`。
 
 ---
 
 ## 决策升级与汇报索引
 
-遇到跨边界问题按“谁拥有决定权”路由，完整规则与向用户提问/汇报口径见 [references/escalation-routing.md](./references/escalation-routing.md)：
+遇到跨边界问题按“谁拥有决定权”路由，完整规则见 [references/escalation-routing.md](./references/escalation-routing.md)：
 
 | 问题归属 | 路由目标 |
 |---|---|
@@ -69,6 +71,7 @@ description: 施工与日常仓库工作的行为底线。以用户当前明确�
 | Stage Scope、架构/接口/数据/安全/迁移决定、同一根因两次修复仍复现 | `chief-architect` |
 | 已冻结边界内低成本可逆机械细节 | 当前施工层自决 |
 | 主观产品/商业/审美裁决、对外发布授权、Agent 不可访问外部动作 | Human / External Authority（先用大白话讲清「改哪不建啥」，#44） |
+| 要不要问用户、怎么问 | 看 `chauny-align` |
 
 ---
 

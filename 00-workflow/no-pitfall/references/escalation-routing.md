@@ -34,8 +34,8 @@ Stage Scope / Exit / Acceptance、`Decision-n`、module/interface semantics、da
 
 收到来自已发布版本或接收方衍生环境的反馈时，先核对实际反馈基线（版本号/候选身份与现场改动；历史已关闭 Stage 永久只读不回写）：违背原版契约 → 走合法修复或新建维护 Stage；改变产品语义/口径/接受标准 → `product`；改变公开契约/兼容边界 → `chief-architect`；仅缺发包或曝光批准 → 对应发布授权方。
 
-## 向用户提问与汇报口径
+## 向用户提问与汇报
 
 - **何时问用户**：仅当遇到需要用户主观产品/商业/审美裁决、不可逆/发布/合入授权、或无合法自主路径的 `Global Blocker` 时才暂停提问；FULL AUTO 下凡可由已授权上游 Skill 解除的决策 **MUST** 自动路由，不重复征求同一授权。
-- **怎么让用户确认（#44）**：用大白话说明「在现有哪一处改什么、不新建什么」及核心取舍，禁止把内部代码结构选项甩给用户兜底。
-- **怎么汇报（#24, #34）**：只给最短事实清单，明确区分 `Verified | Failed | Not Run | Environment Blocked | Inferred`，列清已验证结果、未验证/阻塞项与下一步；需要人工验收时只给最短检查步骤和通过标准。
+- **怎么问用户、怎么让用户确认、怎么向用户汇报**：看 `chauny-align`。
+- **汇报里的证据状态（#24, #34）**：如实区分 `Verified | Failed | Not Run | Environment Blocked | Inferred`，未验证或阻塞的事项不写成已完成。

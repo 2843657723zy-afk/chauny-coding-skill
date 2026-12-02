@@ -104,7 +104,7 @@ Audits a workflow skill directory for internal consistency and prints eval/conte
 1. **Eval #1 Sequential Integrity**: verifies `references/all-pitfalls.md` `### <N>. <Title>` headings are strictly consecutive `1..N`.
 2. **Trigger Navigation Sync**: checks `SKILL.md` `## 雷点应用导航` citations against `1..N` (unknown numbers → `ERROR`, uncovered rules → `WARN`).
 3. **Internal File References**: verifies markdown links and backticked relative file paths resolve to existing files.
-4. **Cross-Skill Dangling Reference Detection**: validates external skill references against sibling directories under `--workflow-root` (`ERROR` if missing).
+4. **Cross-Skill Dangling Reference Detection**: validates external skill references against sibling directories under `--workflow-root` (`ERROR` if missing). Skills installed outside the workflow root are declared in `SKILL.md` frontmatter, e.g. `external_skills: [chauny-align]`, and count as resolved.
 5. **Eval Coverage Telemetry**: parses `evals/EVALS.md` scenarios and reports matched vs unreferenced rules and Gate 0 coverage (`INFO`).
 6. **Context Bloat & Negative-Framing Telemetry**: reports per-file and total lines, bytes, CJK-aware token estimates, and counts of negative imperatives (`不得|不要|不能|禁止|严禁|不许|切忌|切勿`).
 
