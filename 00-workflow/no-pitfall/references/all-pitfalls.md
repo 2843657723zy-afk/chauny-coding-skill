@@ -4,9 +4,9 @@
 
 规则：
 
-- 1–44 条全部永久有效。永久有效表示规则始终具有约束力，不表示每个 Task 都要逐条执行检查；只有 Trigger 成立的雷点才产生额外工作。
+- 1–49 条全部永久有效。永久有效表示规则始终具有约束力，不表示每个 Task 都要逐条执行检查；只有 Trigger 成立的雷点才产生额外工作。
 - 不得因为结构优化、去重、精简或“最佳实践”而删除任何一条。
-- 可以在 `SKILL.md` 中建立阶段导航，但不得替代本文件。
+- 可以在 [../SKILL.md](../SKILL.md) 中建立阶段导航，但不得替代本文件。
 - 后续新增雷点继续追加编号；已有编号含义不得静默改写。被强化的既有雷点应保留原问题域，不另造重复规则。
 
 ## 雷点
@@ -117,7 +117,7 @@ Mock、stub、fixture 和 fake 只证明其覆盖范围内的逻辑。
 
 涉及真实集成、持久化、协议、权限、迁移或运行环境的验收，应使用能够证明对应真实边界的验证方式。
 
-验证预算与真实边界口径见 `verification-budget.md`。低成本局部证据只能证明对应层级；真机、真库、部署与远程接收端必须用真实边界证明，也不得因此要求每个 Task 都跑真实环境验证。
+验证预算与真实边界口径见 [./verification-budget.md](./verification-budget.md)。低成本局部证据只能证明对应层级；真机、真库、部署与远程接收端必须用真实边界证明，也不得因此要求每个 Task 都跑真实环境验证。
 
 ### 18. 用 TODO 或口头承诺代替当前交付
 
@@ -171,7 +171,8 @@ Task / Slice / Stage Exit 不会自动消费仍有效的上层 Standing Authoriz
 
 同时不得借“继续执行”越过未冻结 Scope、Stage / Blueprint Authority 或擅自开启未来工作。
 
-完整持续执行判定见 `execution-continuity.md`。
+完整持续执行判定见 [./execution-continuity.md](./execution-continuity.md)。
+
 ### 26. 留下不可继续工作的半成品
 
 任务中断、上下文切换或交接时，保持仓库状态可理解、可恢复、可继续。
@@ -209,9 +210,10 @@ Task / Slice / Stage Exit 不会自动消费仍有效的上层 Standing Authoriz
 
 验证过度和验证不足都错：不能每个小步跑全量、真机、部署和远程取证，也不能把所有真实边界验证拖到最后。
 
-按 `verification-budget.md` 分层：Task 用最低成本证据消除当前 Live Uncertainty；Slice 证明真实能力路径；Stage 证明阶段结果与直接回归。已有等价证据且相关实现未变化时，不重复证明同一事实。
+按 [./verification-budget.md](./verification-budget.md) 分层：Task（V0）用最低成本证据消除当前 Live Uncertainty；Slice（V1）证明真实能力路径；Stage（V2）证明阶段结果与直接回归。已有等价证据且相关实现未变化时，不重复证明同一事实。
 
 高构建成本或不可访问硬件目标不把 build / test / 真机 / CI 设为每个 Task 的固定门槛，应按实际工具访问、成本与项目约定在最早有意义的 Slice / Stage 聚合。
+
 ### 30. 把假想风险当成真实缺陷修
 
 先区分：
@@ -230,6 +232,7 @@ Likelihood 必须由证据支撑：`1` 纯理论；`2` 少见条件；`3` 有明
 处理门槛：`1–7` 接受风险，不增加代码/测试；`8–14` 允许一次低成本调查，不直接建设防御体系；`15–25` 进入正式调查/设计，确认缺陷后按第 31 条修复。高 Severity 可更早调查，但不能跳过证据要求。
 
 原则：别把想象当 Bug；假想风险先证明，再决定是否施工。
+
 ### 31. 已确认缺陷只做表面防御，不修根因
 
 Confirmed Defect 的目标是恢复正确系统。必须追到真正被破坏的 invariant、ownership/source of truth、state transition、data/transaction semantics、interface/boundary、concurrency/ordering 或 architecture/domain logic。
@@ -238,7 +241,8 @@ Confirmed Defect 的目标是恢复正确系统。必须追到真正被破坏的
 
 高影响真实问题不追求“最小补丁”；修到正确层级后，删除不再需要的临时保护/重复逻辑，并只做足以证明根因修复和关键回归未发生的针对性验证。
 
-（2026-11-22 明确）已证实的**架构缺陷、性能瓶颈、存储无界膨胀或长期运行质量问题**（如高频轮询里的 N+1 同步查询持续占满 CPU、多处重复全量拉取、历史快照无限堆积）属于本条管辖：不得误用第 39 条或“最小改法”只调参数、拉长间隔或打表面补丁，必须直接修到架构与数据层根因，并在替换完成后删掉旧的低效实现。
+已证实的**架构缺陷、性能瓶颈、存储无界膨胀或长期运行质量问题**（如高频轮询里的 N+1 同步查询持续占满 CPU、多处重复全量拉取、历史快照无限堆积）属于本条管辖：不得误用第 39 条或“最小改法”只调参数、拉长间隔或打表面补丁，必须直接修到架构与数据层根因，并在替换完成后删掉旧的低效实现。
+
 ### 32. 没有活的不确定性仍继续测试、检查或取证
 
 新增测试、检查、搜索、日志取证、截图、重跑或审计前必须回答：
@@ -248,41 +252,47 @@ Confirmed Defect 的目标是恢复正确系统。必须追到真正被破坏的
 3. 是否已有等价证据？
 
 答不出来就不执行。“更保险”“再确认一下”“多一个绿灯”不是 Trigger。有效 Trigger 必须是仍存在且会改变实现或放行决定的具体 `Live Uncertainty`。
+
 ### 33. 已有充分证据后仍继续 hardening、testing 或自我审计
 
 某个 Task / Slice / Stage Outcome 已实现且该层级证据充分后，停止该层级的 edge-case 搜索、防御扩张、重复测试、额外 regression、顺手重构和自我审计。
 
-然后回到 Authorized Objective：仍有 Standing Authorization 与 Ready Work 就继续；Horizon 完成才 STOP；无 Ready Work 且存在 Global Blocker 才暂停；需要越过 Scope / Authority 则路由。
+然后回到 Authorized Objective：仍有 Standing Authorization 与 Ready Work 就继续；Execution Horizon 完成才 STOP；无 Ready Work 且存在 Global Blocker 才暂停；需要越过 Scope / Authority 则路由。
 
 “继续需要 Trigger”只适用于超出当前授权的新工作，不适用于同一 Standing Authorization 内尚未完成的下一合法工作。
+
 ### 34. 越过验证与裁决边界，替自己没有证据能力的事项宣布通过
 
 Agent 能机械验证的 build/test/schema/symbol/dependency/contract/runtime evidence 等应自己验证；审美、主观体验、真机感知、产品/商业偏好以及 Agent 无法访问的外部流程交 Human / External Authority。
 
 不得把可机械验证事项无理由甩给 Human，也不得通过模拟、截图自评或推断替代自己没有证据能力/裁决权的真实验收。
 
-需要外部验收时，只提供最短检查清单和已知事实。完整 Authority Boundary 见 `verification-budget.md`。
+需要外部验收时，只提供最短检查清单和已知事实。完整 Authority Boundary 见 [./verification-budget.md](./verification-budget.md)。
+
 ### 35. 把局部完成误判成 Authorized Objective 完成
 
 Task Exit、Slice Gate、Stage Gate、commit、CI 或一次局部修复通过都只是 checkpoint。
 
-每次 checkpoint 都按 `execution-continuity.md` 重新判断 Authorized Objective、Ready Work、可授权路由和 Human/External Blocker；不得默认 `Local Complete → Ask User / STOP`。
+每次 checkpoint 都按 [./execution-continuity.md](./execution-continuity.md) 重新判断 Authorized Objective、Ready Work、可授权路由和 Human/External Blocker；不得默认 `Local Complete → Ask User / STOP`。
 
 FULL AUTO 下，只要仍有合法自主推进路径就必须继续。
+
 ### 36. 把局部阻塞误判成全局阻塞
 
 Task 被 credential、environment、dependency、external service 等阻塞时，先检查 Dependency Graph。
 
-仍有不依赖该 blocker 的 Ready Work → 记为 Local Blocker 并继续；只有当前 Horizon 无任何 Ready Work、所有剩余工作都依赖 blocker，或必须 Human / External Authority 介入，才是 Global Blocker。
+仍有不依赖该 blocker 的 Ready Work → 记为 Local Blocker 并继续；只有当前 Execution Horizon 无任何 Ready Work、所有剩余工作都依赖 blocker，或必须 Human / External Authority 介入，才是 Global Blocker。
 
 原则：阻塞依赖分支，不要在全局仍可推进时阻塞整个执行。
+
 ### 37. 把用户明确命令当成一次性提示，而不是持续运行时授权
 
 “全自动施工 / 一直做下去 / 不要每步回来问 / 把现有计划做完 / 除非真的需要我不要停”等明确命令形成 Active User Directive / Standing Authorization。
 
-Task / Slice / Stage 完成、上下文变长或 checkpoint 都不会自动消费该授权，也不得重新询问同一个“要不要继续”。开始或恢复时必须恢复 Authorized Objective、Autonomy Mode 与 Stop / Pause Boundary。
+Task / Slice / Stage 完成、上下文变长、触发上下文压缩或 checkpoint 都不会自动消费该授权，也不得重新询问同一个“要不要继续”。开始或恢复时必须从权威源恢复 Authorized Objective、Autonomy Mode、Execution Horizon 与 Stop / Pause Boundary。
 
 授权持续到目标完成、用户撤销，或真正必须把控制权交回 Human / External Authority 的边界。
+
 ### 38. FULL AUTO 下没有合法停机理由却主动停机
 
 `Autonomy Mode: FULL` 下，有合法推进路径就继续。
@@ -291,7 +301,7 @@ Task / Slice / Stage 完成、上下文变长或 checkpoint 都不会自动消�
 
 合法 PAUSE：所有自主路径被 Global Blocker 阻塞；必须 Human / External Authority 执行不可代理动作；必须用户做主观产品/商业/审美裁决；或需要上游能力但当前 Agent / orchestrator 确实无法调用。
 
-Task / Slice / Stage / commit / CI 完成、回复变长、想先汇报，或明明可路由 Architect / Blueprint / Repair Planning，都不是合法停机理由。详见 `execution-continuity.md`。
+Task / Slice / Stage / commit / CI 完成、回复变长、想先汇报，或明明可路由 Architect / Blueprint / Repair Planning，都不是合法停机理由。详见 [./execution-continuity.md](./execution-continuity.md)。
 
 ### 39. 没查现有实现就新建
 
@@ -301,9 +311,9 @@ Task / Slice / Stage / commit / CI 完成、回复变长、想先汇报，或明
 
 每个新增项必须能说明：复用了什么、新写了什么、为什么现有实现不能承载。说不出来就是重复实现。
 
-（第 39 条强化，2026-11-20 事故）**已知有现成实现，仍把它换掉或旁边另建一套。** 比第 39 条更严重：不是没查到，而是查到了还另起。系统的核心判断（状态、权限、路由、计费等单一事实源）只能在原函数上加分支或加输入事实，不得用新模块替换它、不得在别处再算一遍。新功能只提供「事实」给原函数，由原函数下结论。方案里出现「替换 X」「新的 Y 体系」「新表承载同一语义」时，先停下来说明代价、取得授权。
+**已知有现成实现，仍把它换掉或旁边另建一套**属于更严重的同源违规：系统的核心判断（状态、权限、路由、计费等单一事实源）只能在原函数上加分支或加输入事实，不得用新模块替换它、不得在别处再算一遍。新功能只提供「事实」给原函数，由原函数下结论。方案里出现「替换 X」「新的 Y 体系」「新表承载同一语义」时，先停下来说明代价、取得授权。
 
-（适用边界，2026-11-22 明确）本条防止的是**做功能时另造平行旁路、架空现有单一事实源**，而不是禁止对已证实的**架构缺陷、性能瓶颈或长期运行质量问题**做根因重构。当现有查询方式、同步阻塞、轮询结构或存储模型本身已被证据证明是性能/稳定性根因时，按第 31 条从根因彻底修复，并确保只保留修复后的单一路径，不新旧并存。
+适用边界：本条防止的是**做功能时另造平行旁路、架空现有单一事实源**，而不是禁止对已证实的**架构缺陷、性能瓶颈或长期运行质量问题**做根因重构。当现有查询方式、同步阻塞、轮询结构或存储模型本身已被证据证明是性能/稳定性根因时，按第 31 条从根因彻底修复，并确保只保留修复后的单一路径，不新旧并存。
 
 ### 40. 把评审 / 顾问的意见当成需求
 
@@ -315,15 +325,15 @@ Task / Slice / Stage / commit / CI 完成、回复变长、想先汇报，或明
 
 ### 41. 不先核对最基础的不变量
 
-方案和验收都先列出、先核对系统最基础的规则（例如状态对照表：在跑=实心蓝、等下级=空心蓝），再看新功能。新功能的场景截图全对，不代表基础规则没被破坏。
+方案和验收都先列出、先核对系统最基础的核心规则与状态映射（例如状态机对照、主列表可见性、权限边界与数据不变量），再看新功能。新功能的场景用例或截图全对，不代表基础规则没被破坏。
 
 验收清单第一行永远是基础不变量的逐条核对；没核过不得交付或安装到用户环境。
 
 ### 42. 给现有模型已经覆盖的情况再加新规矩
 
-新增规则、通知、判定（如「停了没交活就通知上级」）前，先查现有模型是否已经表达了这个情况（例如「在跑脚本=工作中」「等下级=等待态」已覆盖「看起来没在干活」）。已覆盖就不加。
+新增规则、通知或判定条件前，先查现有状态模型或业务概念是否已经表达了该情况（例如现有明确的“执行中 / 等待依赖”状态已覆盖“看起来暂时无输出”）。已覆盖就不加。
 
-新规矩需要先定义它依赖的概念（什么叫「停了」）；定义不清或要靠猜的，说明这个规矩本身多余。只有现有模型确实漏掉、且有真实事故证据的情况才加。
+新规矩需要先定义它依赖的核心概念；定义不清或要靠猜的，说明这个规矩本身多余。只有现有模型确实漏掉、且有真实事故证据的情况才加。
 
 ### 43. 实际耗时远超用户预期却不收范围
 
@@ -334,3 +344,33 @@ Task / Slice / Stage / commit / CI 完成、回复变长、想先汇报，或明
 用户通常只能从语言层判断，代码层对用户是黑盒。判断「正确方案是什么、前提是什么」是施工方的责任，不能靠用户确认技术细节来兜底。
 
 给用户确认的方案必须能用大白话说成「在现有的哪一处改什么、不新建什么」。说不成这句话，或必须新建子系统，就是方案有问题的信号，先回到第 39 条找现成的路。
+
+### 45. 篡改验证标尺让检查变绿
+
+验证失败时必须修复被测实现或按授权更新上游契约，不得通过改弱既有断言、删除或跳过失败用例（如 `.skip`、`xfail`）、改写预期快照迎合错误输出，或添加抑制标记（如 `@ts-ignore`、`# type: ignore`、`# noqa`、`eslint-disable`）与放宽 lint/CI/安全门禁来消除红灯。
+
+只有产品或接口契约明确变更且已取得依据时，才同步更新对应测试与预期，并在交付中显式说明变更理由；严禁为了通过验证而修改评分脚本、测试框架或退出码逻辑。
+
+### 46. 掩盖命令失败或把空跑绿灯当有效证据
+
+执行构建、测试、检查或脚本验证时，不得使用 `|| true`、吞错重定向或未启用 `pipefail` 的管道掩盖非零退出码，也不得只看被截断的输出片段就忽略失败信息。
+
+退出码为 `0` 不自动等于验证通过：必须确认目标用例、检查项或目标文件实际被执行且数量非零；空跑（如 `0 passed`、`collected 0 items`、过滤条件未命中任何用例）不得记为 `Verified`。
+
+### 47. 轻信子代理汇报或并行派工不划写边界
+
+向子代理或并行 Worker 委派任务时，必须事先明确各自的文件或 worktree 写边界，不得让多个并行代理在无隔离状态下同时写入同一文件、共享契约或同一工作分支。
+
+子代理的口头“已完成 / 已通过”汇报属于待核实声明，不是可交付证据；汇总或宣布完成前，必须独立核查真实文件改动、边界隔离情况与可复查验证输出，未核实的委派产出不得直接透传为 `Verified`。
+
+### 48. 越权合入、盲推共享分支或无差别暂存提交
+
+除非获得明确授权，不得向受保护目标分支、默认分支或共享开发/发布分支直接合并、快进推送、直推提交或开启自动合并；“推上去看看”“提 PR”“让同事评审”均不构成合并授权，仅允许推送到明确的功能或审核分支。
+
+提交前必须按路径核对暂存清单，严禁无差别执行 `git add -A` 或 `git add .` 将未追踪临时文件、调试脚本、构建产物或无关工作树改动一并纳入提交。
+
+### 49. 未查证来源就自动安装依赖或静默改坏运行环境
+
+遇到缺包、版本冲突或构建报错时，不得对推测出的包名直接执行自动安装（如 `pip install`、`npm install`）；任何新增或变更依赖必须先核实包名在官方受信任仓库的真实存在性、维护来源与项目授权边界，防止装入幻觉或恶意抢注包。
+
+不得通过静默降级核心依赖、绕过锁文件与安全校验参数（如 `--no-verify`、`--legacy-peer-deps`、`--break-system-packages`）或擅自修改系统全局工具链环境来压平报错；环境改动必须隔离在项目声明的受控环境内并保持锁文件一致。

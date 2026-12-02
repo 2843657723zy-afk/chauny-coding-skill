@@ -24,11 +24,10 @@ Severity 1–5：
 
 Likelihood 1–5 必须基于 history、real input、external contract、known failure mode、runtime evidence 或真实可构造路径。纯模型想象默认只能为 1。
 
-默认门槛：
-- `1–5`：不进 Scope，不加防御或测试。
-- `6–9`：仅低复杂度、无新状态空间的顺带处理；不得升级验证层级。
-- `10–15`：可进计划，必须 targeted handling + proof。
-- `16–25`：必须进计划，按严重性完整处理与验证。
+默认门槛（与 `no-pitfall` 第 30 条保持单一权威一致）：
+- `1–7`：接受风险，不进 Scope，不加防御或测试。
+- `8–14`：允许一次低成本调查确认是否为 Confirmed Defect，不直接建设防御体系或升级验证层级。
+- `15–25`：进入正式调查与规划，确认缺陷后按根因完整处理与验证（高 Severity 可更早调查，但不能跳过证据要求）。
 
 Architecture / project risk policy 可覆盖默认门槛。
 
