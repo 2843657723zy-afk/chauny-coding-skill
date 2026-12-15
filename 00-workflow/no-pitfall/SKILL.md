@@ -13,7 +13,7 @@ description: 施工与日常仓库工作的行为底线。以用户当前明确�
 
 上游权威链：`Product Definition → Stage-n Contract → Execution Contract → Implementation → Evidence`。
 
-50 条雷点全部永久有效，但仅在 Trigger 成立时产生额外工作。完整权威正文见 [references/all-pitfalls.md](./references/all-pitfalls.md)；**MUST** 保留既有编号（1–50）含义，禁止删除、合并或静默改写。
+50 条雷点全部永久有效，但仅在 Trigger 成立时产生额外工作。完整权威正文见 [references/all-pitfalls.md](./references/all-pitfalls.md)，按问题域的 4 大模块粗分与未来拆分边界见 [references/module-taxonomy.md](./references/module-taxonomy.md)；**MUST** 保留既有编号（1–50）含义，禁止删除、合并或静默改写。
 
 ---
 
